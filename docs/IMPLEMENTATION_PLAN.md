@@ -1,11 +1,11 @@
-# MediScript-AI v2 — Implementation Plan (Rev 2)
+# MediScript-AI v2 — Implementation Plan (Rev 3)
 
 > **Student project constraints:** All tooling is free/open-source unless a cost is explicitly flagged.
 > Medical-safety and privacy risks are marked 🔴 (critical) or 🟠 (important).
 >
-> **Scope cut:** This plan defines a **v2.0 MVP** (Phases 0–5 + minimal frontend).
-> Redis caching, Hindi i18n, the WCAG accessibility audit, and production deployment
-> are deferred to v2.1+.
+> **Scope:** This plan defines a **v2.0 MVP** (Phases 0–7, 8 weeks).
+> Redis caching, Hindi i18n, the WCAG accessibility audit, PubMedBERT embeddings,
+> and user accounts are deferred to v2.1+.
 
 ---
 
@@ -37,7 +37,7 @@
 | **Extraction** | `services/extraction/app/main.py` + `dosage_normalizer.py` | spaCy + EntityRuler wired; dosage normalizer handles 1-0-1, OD, BD, TDS, QID, HS, SOS, PRN, STAT; brand_mapping.csv is a stub (10 rows) |
 | **RAG** | `services/rag/app/main.py` + `vector_store.py` | FAISS and Qdrant backends implemented; corpus NOT seeded; index is in-memory only (lost on restart) |
 | **Safety** | `services/backend-api/app/safety/classifier.py` | 3-tier (Explain → Inform → Guide), allergy + drug-drug + drug-condition checks; interactions.yaml has only 3 entries |
-| **Schemas** | `schemas/prescription.py`, `schemas/rag.py`, `schemas/raw_text.py` | Rich Pydantic v2 models defined but NOT yet used by the microservices (each service uses its own inline models) |
+| **Schemas** | `schemas/prescription.py`, `schemas/rag.py`, `schemas/raw_text.py` | Rich Pydantic v2 models defined but NOT yet used by the microservices |
 | **Frontend** | `frontend/` | Next.js 16 + React 19 + Tailwind 4 + Zustand; scan page, results page, landing page — **already migrated from Streamlit** |
 | **Corpus ingest** | `scripts/ingest_corpus.py` | Fetches from openFDA and POSTs to `/ingest`; not wired into startup or build |
 | **CI** | `.github/workflows/ci.yml` | Lint (ruff) + schema tests only; no service-level tests |
@@ -54,7 +54,7 @@
 8. CORS set to `allow_origins=["*"]` — exposes PHI to any browser origin
 9. No rate limiting on the extraction endpoint
 10. **No test set** — no way to measure any accuracy claim
-11. `gemini-3.6-flash` model name in `.env.example` doesn't exist (should be `gemini-2.0-flash`)
+11. `gemini-3.6-flash` model name in `.env.example` — verify against Google's current model list before trusting any name
 
 ---
 
@@ -69,12 +69,14 @@
 
 | # | Task | Detail |
 |---|------|--------|
-| 0.1 | **Collect/synthesize 20–30 test prescriptions** | Generate synthetic prescription images with known ground truth (see generator below). Mix: 15 printed, 10 handwritten-style, 5 noisy/skewed. Never use real patient data. |
-| 0.2 | **Create gold-label annotations** | JSON file per image: medications (name, generic, strength, dosage), diagnoses, notes — human-verified ground truth |
-| 0.3 | **Write eval script (`scripts/eval_pipeline.py`)** | Runs each image through the full pipeline, compares output to gold labels, computes metrics |
-| 0.4 | **Define key metrics** | CER (jiwer), WER (jiwer), field-level exact match, **silent error rate** (wrong-and-confident: incorrect extraction where `needs_review=false`), end-to-end latency |
-| 0.5 | **Wire rough end-to-end skeleton** | Flip `USE_LEGACY_GEMINI=false` in a test docker-compose override so the pipeline runs (even if results are bad). This gives every later phase a real measurable baseline. |
-| 0.6 | **Store test assets safely** | `eval/fixtures/` with synthetic images + `eval/gold/` with label JSON. Add `eval/fixtures/real/` to `.gitignore` for any real (never committed) samples. |
+| 0.1 | **Synthesize 20–30 test prescriptions** | Generate synthetic prescription images with known ground truth (see generator below). Mix: 15 printed, 10 handwritten-style, 5 noisy/skewed. |
+| 0.2 | **Collect 5–10 consented real prescriptions** | Ask friends/family for anonymized real prescriptions (redact patient name/address). Store in `eval/fixtures/real/` (gitignored, never committed). These are the reality check. |
+| 0.3 | **Create gold-label annotations** | JSON file per image: medications (name, generic, strength, dosage), diagnoses, notes — human-verified ground truth |
+| 0.4 | **Write eval script (`scripts/eval_pipeline.py`)** | Runs each image through the full pipeline, compares output to gold labels, computes all metrics |
+| 0.5 | **Define key metrics** | CER (jiwer), WER (jiwer), field-level exact match, **silent error rate**, **review rate**, end-to-end latency |
+| 0.6 | **Wire rough end-to-end skeleton** | Flip `USE_LEGACY_GEMINI=false` in a test docker-compose override so the pipeline runs (even if results are bad). This gives every later phase a real measurable baseline. |
+| 0.7 | **Store test assets safely** | `eval/fixtures/synthetic/` for generated images. `eval/fixtures/real/` for consented real samples (gitignored). `eval/gold/` for label JSON files. |
+| 0.8 | **Write text-level eval fixtures** | Save OCR output snapshots to `eval/fixtures/ocr_output/` so extraction-and-below can be tested on PRs without loading EasyOCR. |
 
 ### Synthetic Prescription Generator
 
@@ -86,25 +88,40 @@
 # Output: image + ground-truth JSON (one file per prescription).
 ```
 
-### The Silent Error Rate — The Key Safety Metric
+> 🟠 **Synthetic ≠ real.** A handwriting font like Caveat is orders of magnitude easier
+> than actual doctor handwriting. The synthetic set measures pipeline correctness under
+> ideal conditions. The real set (0.2) is the reality check. Report metrics on both
+> separately — never conflate them.
 
-> 🔴 **The dangerous case is not a wrong extraction — it's a wrong extraction shown
-> without a flag.** `needs_review=false` on an incorrect drug name or dosage is the
-> worst possible outcome. This metric must be tracked from Phase 0 onward.
+### Safety Metrics — Paired Targets
+
+> 🔴 **The dangerous case is a wrong extraction shown without a flag.** But the metric
+> can be gamed: flagging everything `needs_review=true` gives 0% silent error rate while
+> making the pipeline useless. Both metrics must be tracked together.
 
 ```
 silent_error_rate = (wrong_extractions_where_needs_review_is_false) / total_extractions
+review_rate       = (extractions_where_needs_review_is_true)        / total_extractions
 ```
 
-**Target: silent error rate = 0% on the gold set.** Any non-zero value is a release blocker.
+**Targets:**
+- **Silent error rate:** 0 known silent errors on the gold set.
+  (On ~100 extractions this bounds the true rate near ~3%, so it's "no known silent
+   errors," not a safety guarantee. Be honest about this.)
+- **Review rate:** ≤ 40% on printed prescriptions.
+  (If >40% of printed Rx extractions need review, the pipeline is not useful.)
+- No review rate target on handwritten prescriptions (expected to be high).
 
 ### Files / Services Touched
 
 - `scripts/generate_test_prescriptions.py` — new
 - `scripts/eval_pipeline.py` — new (extend existing `eval/run_eval.py`)
-- `eval/fixtures/` — synthetic images
+- `eval/fixtures/synthetic/` — generated images
+- `eval/fixtures/real/` — consented real samples (gitignored)
+- `eval/fixtures/ocr_output/` — saved OCR output for text-level CI tests
 - `eval/gold/` — label JSON files
 - `docker-compose.override.yml` — test override with `USE_LEGACY_GEMINI=false`
+- `.gitignore` — add `eval/fixtures/real/`
 
 ### Dependencies
 
@@ -113,9 +130,11 @@ None (Phase 0 is standalone and must come first).
 ### Definition of Done
 
 - [ ] 20+ synthetic prescription images generated with ground-truth JSON
-- [ ] Eval script runs end-to-end and prints: CER, WER, field accuracy, silent error rate, latency
+- [ ] 5+ consented real prescriptions collected and anonymized (gitignored)
+- [ ] OCR output fixtures saved for text-level eval (no EasyOCR needed in CI)
+- [ ] Eval script runs end-to-end and prints: CER, WER, field accuracy, silent error rate, review rate, latency
+- [ ] Metrics reported separately for synthetic and real sets
 - [ ] Baseline numbers recorded (they will be bad — that's the point)
-- [ ] Silent error rate metric is defined and tracked
 
 ---
 
@@ -133,22 +152,23 @@ None (Phase 0 is standalone and must come first).
 | 1.4 | **PDF multi-page support** | Currently only reads page 0; loop over all pages and concatenate lines |
 | 1.5 | **EasyOCR model caching** | Bake model files into Docker image to avoid download at runtime |
 | 1.6 | **Add `/health/ready` endpoint** | Returns 503 until OCR engine is loaded |
+| 1.7 | **Update OCR output fixtures** | After preprocessing changes, re-run OCR on the gold set and update `eval/fixtures/ocr_output/` for downstream CI tests |
 
 ### Tech Choices
 
 | Choice | Justification |
 |--------|---------------|
 | **EasyOCR (default)** | Free, Python-native, handles printed text well, no cloud dependency |
-| **Google Cloud Vision (opt-in)** | Better accuracy; costs ~$1.50/1000 images 💰 — upgrade path, not default |
+| **Google Cloud Vision (opt-in)** | Better accuracy; costs ~$1.50/1000 images — upgrade path, not default |
 | **Tesseract** | Rejected — worse than EasyOCR on handwritten text; needs system-level install |
 
 ### Handwriting Reality Check
 
 > 🟠 **Doctors' handwriting is an unsolved problem.** EasyOCR and even Google Vision
-> struggle badly with cursive medical handwriting. Expect 30–50%+ WER on handwritten
+> struggle badly with cursive medical handwriting. Expect 30–50%+ WER on real handwritten
 > prescriptions. Do NOT set unrealistic targets.
 >
-> **Strategy:** Flag all low-confidence lines (`< 0.6`) with `needs_review=true`.
+> **Strategy:** Flag all low-confidence lines (< 0.6) with `needs_review=true`.
 > The user must be able to manually correct OCR output. The safety net is the
 > human-in-the-loop, not the OCR engine.
 
@@ -166,12 +186,14 @@ Phase 0 (gold set needed to measure CER/WER improvements).
 
 ### Definition of Done
 
-- [ ] CER ≤ 10% on printed prescriptions in the gold set (measured with jiwer)
+- [ ] CER ≤ 10% on printed prescriptions in the synthetic gold set (measured with jiwer)
 - [ ] Preprocessing changes measurably improve CER vs. raw EasyOCR (A/B tested)
 - [ ] Multi-page PDF returns lines from all pages
 - [ ] Every OCR line with confidence < 0.6 is flagged `needs_review=true`
 - [ ] `/health/ready` returns 200 only after model loaded
-- [ ] Silent error rate remains 0% (wrong text without review flag)
+- [ ] Review rate ≤ 40% on printed synthetic prescriptions
+- [ ] Silent error rate: 0 known errors on gold set
+- [ ] OCR output fixtures updated for downstream text-level CI
 
 ---
 
@@ -184,28 +206,29 @@ Phase 0 (gold set needed to measure CER/WER improvements).
 | # | Task | Detail |
 |---|------|--------|
 | 2.1 | **Upgrade spaCy model** | Switch to `en_ner_bc5cdr_md` (scispaCy) — this gives **CHEMICAL** and **DISEASE** entity labels. The generic `en_core_sci_sm` outputs a single undifferentiated `ENTITY` label and cannot distinguish drugs from diseases. |
-| 2.2 | **Install scispaCy correctly** | scispaCy models install from a URL, not plain pip. Pin in Dockerfile: `pip install https://s3-us-west-2.amazonaws.com/ai2-s3-scispacy/releases/v0.5.4/en_ner_bc5cdr_md-0.5.4.tar.gz` |
-| 2.3 | **Expand brand_mapping.csv** | Use the **A-Z Medicine Dataset of India** (Kaggle, free) + **India's National List of Essential Medicines (NLEM)** (government publication, free). Do NOT scrape CIMS — it's proprietary. Target ≥ 500 brand→generic mappings. |
-| 2.4 | **Improve dosage normalizer** | Add: half-tablet fractions (½, 1/2), QHS, weekly (OW), fortnight (Q2W), Q4H/Q6H/Q8H, INJ IM/IV, gtt (drops) |
-| 2.5 | **Strength regex** | Extract strength reliably (500mg, 1g, 1000IU, 250mg/5ml) |
-| 2.6 | **Diagnosis extraction** | Use `en_ner_bc5cdr_md` DISEASE entities + keyword heuristics (c/o, k/c/o, dx:, diagnosis:) |
-| 2.7 | **Align with canonical schemas** | Use `schemas/prescription.py` `MedicationItem` as the response model |
+| 2.2 | **Pin scispaCy versions** | Pin `scispacy`, `spacy`, and the model URL together — version mismatches fail at load time. In Dockerfile: `pip install spacy==3.7.6 scispacy==0.5.4` then `pip install https://s3-us-west-2.amazonaws.com/ai2-s3-scispacy/releases/v0.5.4/en_ner_bc5cdr_md-0.5.4.tar.gz` |
+| 2.3 | **Expand brand_mapping.csv** | Use the **A-Z Medicine Dataset of India** (Kaggle) + **India's National List of Essential Medicines (NLEM)** (government publication). Verify the Kaggle dataset's license before using — it may have been scraped from a commercial pharmacy site (same concern that got CIMS rejected). Target ≥ 200 brand→generic mappings. |
+| 2.4 | **Test EntityRuler + CSV separately from scispaCy** | `en_ner_bc5cdr_md` will NOT recognize Indian brand names like "Dolo" or "Crocin" — that's the EntityRuler and brand_mapping.csv's job. Write separate tests confirming brand name recognition works independently of the NER model. |
+| 2.5 | **Improve dosage normalizer** | Add: half-tablet fractions (½, 1/2), QHS, weekly (OW), fortnight (Q2W), Q4H/Q6H/Q8H, INJ IM/IV, gtt (drops) |
+| 2.6 | **Strength regex** | Extract strength reliably (500mg, 1g, 1000IU, 250mg/5ml) |
+| 2.7 | **Diagnosis extraction** | Use `en_ner_bc5cdr_md` DISEASE entities + keyword heuristics (c/o, k/c/o, dx:, diagnosis:) |
+| 2.8 | **Align with canonical schemas** | Use `schemas/prescription.py` `MedicationItem` as the response model |
 
 ### Tech Choices
 
 | Choice | Justification |
 |--------|---------------|
-| **scispaCy `en_ner_bc5cdr_md`** | Free; trained on biomedical text; outputs CHEMICAL and DISEASE labels — exactly what we need |
+| **scispaCy `en_ner_bc5cdr_md`** | Free; trained on biomedical text; outputs CHEMICAL and DISEASE labels |
 | **~~`en_core_sci_sm`~~** | Rejected — outputs generic `ENTITY` label only; no drug/disease distinction |
 | **rapidfuzz** | Already used; fast fuzzy matching for brand name lookup |
-| **A-Z Medicine Dataset (Kaggle)** | Free; 11,000+ Indian brand names with generics |
-| **India NLEM** | Free government list of essential medicines |
-| **~~CIMS India~~** | Rejected — proprietary; scraping violates terms of service and free-only constraint |
+| **A-Z Medicine Dataset (Kaggle)** | Free; has Indian brand names with composition columns. **Verify license before use.** |
+| **India NLEM** | Free government publication; lists generic names, forms, strengths |
+| **~~CIMS India~~** | Rejected — proprietary; scraping violates terms of service |
 | **BioBERT / MedBERT** | Deferred to v3 — requires GPU or slow on CPU |
 
 ### Dependencies
 
-Phase 0 (gold set), Phase 1 (OCR line objects).
+Phase 0 (gold set + OCR fixtures), Phase 1 (OCR line objects).
 
 ### Risks
 
@@ -213,14 +236,18 @@ Phase 0 (gold set), Phase 1 (OCR line objects).
 |------|-----------|
 | 🔴 Wrong drug name → wrong generic → wrong safety check | Confidence threshold + `needs_review=true`; track silent error rate |
 | 🟠 Brand mapping misses → `generic_name = null` | RAG query falls back to raw name; always surface `needs_review=true`; UI shows "no generic mapping found" rather than silently omitting |
+| 🟠 Kaggle dataset license unclear | Check license page; if problematic, fall back to NLEM + manually curated top-100 Indian brands (not medical liability — just brand→generic name pairs) |
 
 ### Definition of Done
 
 - [ ] `en_ner_bc5cdr_md` correctly identifies CHEMICAL entities in test prescriptions
-- [ ] `brand_mapping.csv` has ≥ 200 rows from Kaggle A-Z dataset + NLEM
+- [ ] EntityRuler + brand_mapping.csv recognizes Indian brand names independently (tested separately)
+- [ ] spaCy + scispaCy + model versions pinned together (no load failures)
+- [ ] `brand_mapping.csv` has ≥ 200 rows (license verified)
 - [ ] Dosage normalizer unit tests cover all abbreviation types (10+ cases) + fraction handling
 - [ ] `generic_name` populated for ≥ 70% of medications in gold set
-- [ ] **Silent error rate = 0%** (no wrong-and-confident drug names)
+- [ ] Review rate ≤ 40% on printed prescriptions
+- [ ] Silent error rate: 0 known errors on gold set
 
 ---
 
@@ -235,19 +262,21 @@ Phase 0 (gold set), Phase 1 (OCR line objects).
 | 3.1 | **Persist FAISS index to disk** | Save `faiss_store/index.bin` + `faiss_store/chunks.pkl` to a Docker volume. Load on startup. |
 | 3.2 | **Seed corpus at build time** | Run `ingest_corpus.py --limit 500` during Docker image build (or into a mounted volume), NOT at first boot. Otherwise the index is lost with the container. |
 | 3.3 | **Expand corpus: openFDA** | Already done; increase to 500 labels. Chunk by section with 128-token overlap. |
-| 3.4 | **Expand corpus: WHO EML** | Parse WHO EML PDFs with PyMuPDF. Gives globally relevant essential medicine info. |
-| 3.5 | **Embedding model** | Keep `all-MiniLM-L6-v2` for now. Upgrading to `pritamdeka/S-PubMedBert-MS-MARCO` is a v2.1 improvement — it's much larger and slower on CPU. |
+| 3.4 | **Fix FAISS metadata filtering** | FAISS has no native metadata filtering. The current approach (top-20 then post-filter by `generic_name`) can return zero results for the target drug. Fix: maintain a per-drug chunk-ID index (`dict[str, list[int]]`), so retrieval searches only within that drug's chunks. Alternatively, prepend the drug name to the query text to bias the embedding. |
+| 3.5 | **Verify embedding normalization** | FAISS `IndexFlatIP` computes inner product, which equals cosine similarity ONLY if vectors are L2-normalized. The code calls `faiss.normalize_L2()` at ingest — confirm it also normalizes at query time (it does). |
 | 3.6 | **Calibrate similarity threshold** | The current 0.3 score cutoff is arbitrary and depends on the embedding model. Calibrate on real queries from the gold set: run the top-5 retrieval, check precision at different thresholds, pick the cutoff that maximises precision without losing too many true positives. |
+| 3.7 | **Embedding model** | Keep `all-MiniLM-L6-v2` for now. PubMedBERT is a v2.1 improvement — much larger and slower on CPU. |
 
 ### Dropped from MVP
 
 | Dropped | Reason |
 |---------|--------|
-| **Redis cache (was 3.7)** | Premature optimization. A 500-chunk FAISS FlatIP lookup is already sub-millisecond. Redis adds another service to run. Defer to v2.1 when corpus grows to 10k+ chunks. |
-| **Qdrant production mode** | FAISS is sufficient for MVP. Qdrant is documented as opt-in for production scale. |
-| **PubMedBERT embeddings** | Slower on CPU; MiniLM is good enough for 500 chunks. Upgrade when retrieval precision plateaus. |
+| **Redis cache** | Premature optimization. A 500-chunk FAISS FlatIP lookup is already sub-millisecond. Redis adds another service to run. Defer to v2.1 when corpus grows to 10k+ chunks. |
+| **WHO EML chunks** | The WHO EML list mostly contains names, forms and strengths — not contraindication or interaction text. It adds little to the Inform tier. Keep for brand→generic reference but don't ingest as RAG chunks. |
+| **Qdrant production mode** | FAISS is sufficient for MVP. |
+| **PubMedBERT embeddings** | Slower on CPU; MiniLM is good enough for 500 chunks. |
 
-### Retrieval Strategy
+### Retrieval Strategy (Revised)
 
 ```
 query: "paracetamol contraindications"
@@ -255,9 +284,10 @@ query: "paracetamol contraindications"
    ▼
 SentenceTransformer.encode(query)       # all-MiniLM-L6-v2
    ▼
-FAISS.search(query_emb, k=20)
+Lookup chunk IDs for "paracetamol" in per-drug index
    ▼
-Post-filter by metadata.generic_name
+FAISS.search_subset(query_emb, chunk_ids, k=5)
+   OR  FAISS.search(prepended_query_emb, k=10) then filter
    ▼
 Top-5 by cosine score, threshold ≥ CALIBRATED_CUTOFF
    ▼
@@ -272,16 +302,18 @@ Phase 2 (generic names from extraction are used as filters in RAG queries).
 
 | Risk | Mitigation |
 |------|-----------|
-| 🔴 RAG returns irrelevant chunk → wrong drug info displayed | Calibrated score threshold; always show citation source; only return retrieved text verbatim — never generate new text |
-| 🟠 openFDA corpus is US-focused; Indian brand names may not be covered | Supplement with WHO EML; clearly state data source limitations in the UI |
+| 🔴 RAG returns irrelevant chunk → wrong drug info displayed | Per-drug index + calibrated score threshold; always show citation source; only return retrieved text verbatim |
+| 🟠 openFDA corpus is US-focused; Indian brand names may not be covered | Clearly state data source limitations in the UI |
 
 ### Definition of Done
 
 - [ ] FAISS index persists across container restarts (Docker volume)
 - [ ] ≥ 500 openFDA drug label chunks ingested at build time
+- [ ] Per-drug filtering returns relevant results (zero-result post-filter bug fixed)
 - [ ] Retrieval returns relevant chunk for ≥ 80% of test queries (top-5 precision)
 - [ ] Similarity threshold calibrated on real queries (not arbitrary 0.3)
-- [ ] `/ingest` and `/retrieve` have integration tests with a real FAISS index
+- [ ] Query-time embedding normalization confirmed
+- [ ] `/ingest` and `/retrieve` have integration tests
 
 ---
 
@@ -293,8 +325,8 @@ Phase 2 (generic names from extraction are used as filters in RAG queries).
 
 | # | Task | Detail |
 |---|------|--------|
-| 4.1 | **Drug interaction data: DDInter + openFDA** | Do NOT manually curate 50 interactions — that's medical-liability work. Instead: (a) use the `drug_interactions` section already in the openFDA labels ingested in Phase 3, and (b) integrate **DDInter** (free for academic use, 300k+ interactions). Keep the existing `interactions.yaml` as a small high-priority override list. |
-| 4.2 | **Pregnancy / age-band checks** | Flag known teratogens (ACE inhibitors, isotretinoin, warfarin, methotrexate, statins) if `pregnancy_flag=true` |
+| 4.1 | **Drug interaction data: openFDA sections + DDInter** | Use the `drug_interactions` section already in the openFDA labels ingested in Phase 3 as the primary source. Supplement with **DDInter** (free for academic use, 300k+ interactions) if license permits. Keep the existing `interactions.yaml` as a small high-priority override list only. Do NOT manually curate a large interaction list — that's medical-liability work. |
+| 4.2 | **Pregnancy / age-band checks via openFDA** | Do NOT hardcode a teratogen list — it goes stale (e.g., statins labeling changed in 2021). Instead, pull from the `pregnancy` and `boxed_warning` sections of the openFDA labels already ingested. Flag any drug whose pregnancy section contains risk language when `pregnancy_flag=true`. |
 | 4.3 | **Disclaimer enforcement** | Every `inform` and `guide` response must include the medical disclaimer — make it non-optional |
 | 4.4 | **False reassurance prevention** | When no alerts are found, the UI must NOT imply safety. Display: "No interactions found in our limited database. This does not mean no interactions exist. Always consult your doctor or pharmacist." |
 | 4.5 | **Tier routing unit tests** | Test each of Explain / Inform / Guide paths in isolation |
@@ -305,7 +337,7 @@ Phase 2 (generic names from extraction are used as filters in RAG queries).
 | Tier | Trigger | Response |
 |------|---------|---------|
 | **Explain** | Dosage shorthand decoded | Plain-language timing (e.g., "1 morning, 1 night after food for 5 days") |
-| **Inform** | Drug info retrieved from corpus | Verbatim retrieved text + citation (openFDA / WHO); always with disclaimer |
+| **Inform** | Drug info retrieved from corpus | Verbatim retrieved text + citation (openFDA); always with disclaimer |
 | **Guide** | Allergy match, drug-drug or drug-condition alert | High-priority alert with severity + message; always "Discuss with your doctor or pharmacist" |
 
 ### 🔴 Medical Safety Rules (non-negotiable)
@@ -318,22 +350,32 @@ Phase 2 (generic names from extraction are used as filters in RAG queries).
 6. **"No alerts" ≠ "safe"** — Absence of alerts must be accompanied by a database-limitation notice.
 7. **Audit logs must not contain PHI** — Log metadata only (timestamps, severity, pipeline_status).
 
+### Note on Safety Checks That Need a User Profile
+
+Allergy, pregnancy, and drug-condition checks require a user profile (allergies, conditions,
+pregnancy_flag). The user profile form is in Phase 6 (frontend MVP) — see task 6.6.
+Without a profile, only drug-drug interaction checks run. The safety layer must handle
+`profile=null` gracefully and state: "Provide your health profile for allergy and
+condition checks."
+
 ### Dependencies
 
-Phase 2 (generic names), Phase 3 (RAG context for drug_interactions and contraindications).
+Phase 2 (generic names), Phase 3 (RAG context for drug_interactions, pregnancy, and contraindications).
 
 ### Risks
 
 | Risk | Mitigation |
 |------|-----------|
-| 🔴 Missing drug interaction → false reassurance | Rule 6: always state database limitations. Use DDInter (300k+ interactions) rather than manual curation. |
+| 🔴 Missing drug interaction → false reassurance | Rule 6: always state database limitations. Use openFDA drug_interactions sections (already ingested). |
+| 🔴 Hardcoded teratogen list goes stale | Pull from openFDA `pregnancy` and `boxed_warning` sections instead of maintaining a manual list. |
 | 🔴 RAG text misidentified as matching another drug | Require word-boundary match + `len(other_med) > 4` check (already present) |
-| 🟠 DDInter license is academic-only | Verify license terms; if non-commercial use only, document this restriction |
+| 🟠 DDInter license is academic-only | Verify license terms; if non-commercial use only, document this restriction. openFDA sections work without DDInter. |
 
 ### Definition of Done
 
-- [ ] DDInter data integrated or openFDA `drug_interactions` sections indexed and queried
-- [ ] Pregnancy flags tested against 5 known teratogens
+- [ ] openFDA `drug_interactions` sections indexed and queried for drug-drug checks
+- [ ] openFDA `pregnancy` / `boxed_warning` sections used for pregnancy flags (no hardcoded list)
+- [ ] Safety layer handles `profile=null` gracefully with an appropriate message
 - [ ] Every API response with medications includes `medical_disclaimer`
 - [ ] "No interactions found" message includes database-limitation notice
 - [ ] Audit logs contain no drug names, OCR text, or image bytes
@@ -350,24 +392,28 @@ Phase 2 (generic names), Phase 3 (RAG context for drug_interactions and contrain
 | # | Task | Detail |
 |---|------|--------|
 | 5.1 | **Set `USE_LEGACY_GEMINI=false`** | Flip the default; Gemini path becomes the opt-in fallback |
-| 5.2 | **Auth via Next.js API route** | Do NOT put an API key in the browser-facing frontend — anyone can read it from DevTools. Instead: frontend calls `POST /api/extract` on the Next.js server, which forwards to the backend with the secret key. The secret never leaves the server. |
-| 5.3 | **Rate limiting** | Use `slowapi` (free) on `/api/v1/extract`: 10 req/min per IP |
-| 5.4 | **Fix CORS** | Restrict `allow_origins` to the frontend's actual domain |
+| 5.2 | **Auth via Next.js API route** | Do NOT put an API key in the browser-facing frontend — anyone can read it from DevTools. Frontend calls `POST /api/extract` on the Next.js server, which forwards to the backend with the secret key. The secret never leaves the server. |
+| 5.3 | **Rate limiting in the Next.js route** | Do NOT use `slowapi` on the backend — behind the proxy, the backend sees one IP (the Next.js server) for all users, so rate limiting per-IP would throttle everyone combined. Instead, rate-limit in the Next.js API route using the real client IP from request headers. The Next.js proxy route is itself a public endpoint, so it also needs abuse protection. |
+| 5.4 | **Fix CORS** | Restrict `allow_origins` to the frontend's actual domain. The backend can further restrict to only accept calls from the Next.js server. |
 | 5.5 | **Graceful fallbacks** | If Vision service fails → return `pipeline_status.vision = "failed"` with error details; never return a 500 without detail |
 | 5.6 | **Request ID tracing** | Add `X-Request-ID` header; propagate through all service calls |
 | 5.7 | **File size / MIME enforcement in gateway** | Enforce ≤ 10MB, `image/jpeg`, `image/png`, `application/pdf` server-side (client-side already does this) |
 | 5.8 | **Gemini fallback: explicit user consent** | 🔴 Sending prescription images to the Gemini API means sending PHI to Google. This requires: (a) explicit user opt-in in the UI ("Send to Google AI for analysis?"), (b) checking your Gemini API tier's data handling policy, (c) documenting this in the privacy policy. Default: OFF. |
 
-### Auth Flow (Revised)
+### Auth & Rate Limiting Flow (Revised)
 
 ```
-Browser → POST /api/extract (Next.js API route, no auth header needed)
+Browser → POST /api/extract (Next.js API route)
+   │
+   ├─ Rate limit check: 10 req/min per real client IP
+   │   (from x-forwarded-for or request.ip)
    │
    └─ Next.js server → POST backend:8000/api/v1/extract
                         with X-API-Key: SECRET (from server env)
 ```
 
-The user never sees or holds the API key. Session auth (JWT/cookies) is a v2.1 improvement.
+The user never sees or holds the API key. The backend can optionally validate `X-API-Key`
+to reject direct access. Session auth (JWT/cookies) is a v2.1 improvement.
 
 ### Dependencies
 
@@ -384,7 +430,7 @@ Phases 1–4 all complete before pipeline default is flipped.
 
 - [ ] `USE_LEGACY_GEMINI=false` in `docker-compose.yml`
 - [ ] Auth routed through Next.js server route — no API key in browser
-- [ ] Rate limiting tested: 11th request returns 429
+- [ ] Rate limiting in Next.js route using real client IP — 11th request returns 429
 - [ ] CORS tested: cross-origin request from non-allowed origin rejected
 - [ ] Gemini fallback requires explicit user opt-in
 - [ ] Integration test: full pipeline end-to-end with a gold set prescription image
@@ -393,7 +439,7 @@ Phases 1–4 all complete before pipeline default is flipped.
 
 ## Phase 6 — Frontend (MVP)
 
-**Goal:** Surface pipeline output correctly and add the human-in-the-loop editing step — the real safety net.
+**Goal:** Surface pipeline output correctly, add human-in-the-loop editing, and provide a session-only user profile form.
 
 > The frontend is **already Next.js 16 + React 19 + Tailwind 4**. No migration needed.
 > Focus on connecting the new pipeline output and adding the editable results step.
@@ -407,18 +453,19 @@ Phases 1–4 all complete before pipeline default is flipped.
 | 6.3 | **`needs_review` indicator** | Highlight medications with `needs_review: true` prominently with a yellow/amber banner |
 | 6.4 | **Human-in-the-loop editing** | 🔴 Users must be able to **edit and confirm** extracted fields (drug name, dosage, strength). This is the real safety net. Display extracted fields as editable form inputs, with a "Confirm" button. |
 | 6.5 | **Explain tier UI** | Render `safety.explain` text as a friendly dosage card (DosageDots component already exists) |
-| 6.6 | **Citations** | Show `safety.inform.citations` as source links |
-| 6.7 | **Database limitation notice** | When no alerts are found, display: "No interactions found in our limited database. Always consult your doctor." |
-| 6.8 | **Gemini fallback consent UI** | If `GEMINI_FALLBACK=true` is enabled, show a clear opt-in dialog before sending the image to Google |
-| 6.9 | **Proxy API route** | `frontend/src/app/api/extract/route.ts` — server-side proxy to backend with secret key |
+| 6.6 | **Session-only user profile form** | Collects allergies, chronic conditions, current medications, pregnancy flag. Data stays in browser state (Zustand store) — never sent to the backend for storage, never persisted. Sent as a `profile` JSON field on each `/api/extract` call. This does NOT need user accounts — it's purely session-scoped. Without this, only drug-drug checks run; allergy, pregnancy and drug-condition checks are disabled. |
+| 6.7 | **Citations** | Show `safety.inform.citations` as source links |
+| 6.8 | **Database limitation notice** | When no alerts are found, display: "No interactions found in our limited database. Always consult your doctor." |
+| 6.9 | **Gemini fallback consent UI** | If `GEMINI_FALLBACK=true` is enabled, show a clear opt-in dialog before sending the image to Google |
+| 6.10 | **Proxy API route** | `frontend/src/app/api/extract/route.ts` — server-side proxy to backend with secret key + rate limiting |
+| 6.11 | **Demo banner** | On any public deployment, show a persistent banner: "Demo only — do not upload real prescriptions containing personal information." |
 
 ### Dropped from MVP
 
 | Dropped | Reason |
 |---------|--------|
-| **Hindi i18n (was 6.7)** | next-intl is installed but Hindi NER doesn't exist yet. Defer to v2.1. |
-| **WCAG accessibility audit (was 6.8)** | Important but not MVP-blocking. Defer to v2.1. |
-| **User profile form** | Nice-to-have. Defer to v2.1 with user accounts. |
+| **Hindi i18n** | next-intl is installed but Hindi NER doesn't exist yet. Defer to v2.1. |
+| **WCAG accessibility audit** | Important but not MVP-blocking. Defer to v2.1. |
 
 ### Dependencies
 
@@ -429,8 +476,11 @@ Phase 5 (stable API contract).
 - [ ] Safety alerts displayed for a known drug-drug interaction (test with gold set)
 - [ ] `needs_review` flag visible in UI with editable fields
 - [ ] Users can edit and confirm extracted medications
+- [ ] Session-only profile form works (allergies, pregnancy flag)
+- [ ] Profile-dependent safety checks (allergy, pregnancy) fire when profile is provided
 - [ ] Database limitation notice shown when no alerts found
 - [ ] Pipeline status badges rendered correctly
+- [ ] Demo banner displayed on public deployment
 - [ ] Vitest coverage ≥ 70% for new components
 
 ---
@@ -446,50 +496,58 @@ Phase 5 (stable API contract).
 | Unit: dosage normalizer | pytest | 100% of abbreviation cases |
 | Unit: safety classifier tiers | pytest | ≥ 80% |
 | Unit: vector store ingest/retrieve | pytest | ≥ 70% |
+| Unit: EntityRuler + brand mapping | pytest | Indian brand names recognized |
 | Integration: service-to-service | pytest + testcontainers | Vision → Extraction → RAG happy path |
 | E2E: browser | Playwright (already in frontend) | Scan page upload → results page |
-| Eval: pipeline accuracy | eval_pipeline.py | CER, WER, field accuracy, **silent error rate** |
+| Eval: pipeline accuracy | eval_pipeline.py | CER, WER, field accuracy, **silent error rate**, **review rate** |
 
-### Expanded CI Jobs
+### CI Jobs — Split by Cost
 
 ```yaml
+# On every PR:
 jobs:
   lint-python           # ruff check + format (exists)
   test-schemas          # schema unit tests (exists)
-  test-extraction       # dosage normalizer + NER
-  test-safety           # safety classifier
-  test-rag              # ingest + retrieve
-  eval-pipeline         # run eval script, assert silent_error_rate == 0
+  test-extraction       # dosage normalizer + NER + EntityRuler (uses OCR fixtures, no EasyOCR)
+  test-safety           # safety classifier (uses OCR fixtures, no EasyOCR)
+  test-rag              # ingest + retrieve (FAISS in-memory, no EasyOCR)
   lint-frontend         # eslint
   test-frontend         # vitest
+
+# Nightly or manual trigger only (EasyOCR + full pipeline is expensive):
+  eval-pipeline-full    # run eval script end-to-end, assert silent_error_rate == 0
   build-docker          # build all 4 service images
 ```
 
-> Vision service tests are expensive (EasyOCR model loading). Run them manually or in a
-> weekly cron job, not on every PR.
+> Vision/EasyOCR loading is too expensive for per-PR runs. The text-level eval
+> (OCR output fixtures → extraction → safety) runs on every PR. The full pipeline eval
+> (image → OCR → extraction → RAG → safety) runs nightly or on manual trigger.
 
 ### Demo Deployment
 
-| Option | RAM | Cost | Notes |
-|--------|-----|------|-------|
-| **Hugging Face Spaces (CPU)** | ~16GB | Free | Best free option for a demo. Enough RAM for EasyOCR + spaCy + FAISS. Supports Docker. |
-| **Self-hosted VPS (Hetzner)** | 4GB+ | ~€4/mo | Most control; cheapest paid option |
-| **Railway / Render** | — | Verify! | Old free tiers may be discontinued. Check current pricing before committing. |
-| **GCP Cloud Run** | — | Free tier (2M req/mo) | EasyOCR model in container adds 30s+ cold start |
-
 > ⚠️ **Fly.io and Railway have changed their free tiers.** Verify current pricing before
-> relying on them. The earlier plan recommended Fly.io (256MB) but that can't run EasyOCR.
+> relying on them.
+
+| Option | Notes |
+|--------|-------|
+| **Hugging Face Spaces (CPU)** | Free, ~16GB RAM. BUT: runs one container, not a compose stack. All services must be bundled into one container (single-process or supervisord), or you need one Space per service. |
+| **Self-hosted VPS (Hetzner)** | ~€4/mo, 4GB+ RAM. Runs real docker compose. Cheapest reliable option. |
+| **GCP Cloud Run** | Free tier (2M req/mo). EasyOCR adds 30s+ cold start per container. |
+
+> **For HF Spaces:** Create a single `Dockerfile` that runs all four FastAPI services
+> behind a lightweight reverse proxy (e.g., Caddy or Nginx), with a build stage that
+> pre-seeds the FAISS index and bakes in all model files. This is a demo, not production
+> architecture.
 >
-> **Recommendation:** Use **Hugging Face Spaces** (free CPU tier, ~16GB RAM) for a demo
-> deployment. It's the only free option with enough RAM to run EasyOCR + spaCy + FAISS
-> simultaneously.
+> **Demo safety:** Show a persistent banner: "Demo only — do not upload real prescriptions
+> containing personal information."
 
 ### Startup Time Reality Check
 
-> ⚠️ "Start in 60s" is unrealistic. EasyOCR model loading (~15s) + scispaCy model loading
-> (~5s) + SentenceTransformer loading (~5s) + FAISS index loading = likely 30–60s just for
-> model initialization, before the first request can be served. Document this, set
-> appropriate health check `start_period` values, and use the `/health/ready` endpoint.
+> EasyOCR model loading (~15s) + scispaCy model loading (~5s) + SentenceTransformer
+> loading (~5s) + FAISS index loading = likely 30–60s just for model initialization.
+> Document this, set appropriate health check `start_period` values, and use the
+> `/health/ready` endpoint.
 
 ### 🔴 Privacy & Security Checklist Before Any Public Deployment
 
@@ -497,7 +555,7 @@ jobs:
 - [ ] `.env` never committed (enforced by `.gitignore` ✓)
 - [ ] `CORS allow_origins` restricted to frontend domain
 - [ ] Auth routed through Next.js server route (no API key in browser)
-- [ ] Rate limiting enabled
+- [ ] Rate limiting in Next.js route using real client IP
 - [ ] Prescription images deleted from server memory after processing (never persisted)
 - [ ] Gemini fallback requires explicit user opt-in (not default)
 - [ ] Audit logs contain no PHI (no drug names, OCR text, or image bytes)
@@ -505,14 +563,16 @@ jobs:
 - [ ] Terms page reflects actual data handling (placeholder exists in frontend)
 - [ ] DPDP Act 2023 (India) compliance reviewed before any public URL is shared
 - [ ] "No interactions found" message includes database-limitation notice
+- [ ] Demo banner displayed: "Do not upload real prescriptions"
 
 ### Definition of Done
 
-- [ ] All CI jobs green on `main` branch
-- [ ] `docker compose up --build` starts all services (document actual startup time)
+- [ ] All per-PR CI jobs green on `main` branch
+- [ ] Nightly eval pipeline runs and reports metrics
+- [ ] `docker compose up --build` starts all services (actual startup time documented)
 - [ ] README quick-start verified on a clean environment
 - [ ] Privacy checklist above fully completed before any public URL is shared
-- [ ] Demo accessible on Hugging Face Spaces (or equivalent)
+- [ ] Demo accessible (HF Spaces single-container or Hetzner VPS)
 
 ---
 
@@ -520,18 +580,19 @@ jobs:
 
 These items are explicitly deferred from the MVP to keep scope realistic:
 
-| Item | Original Phase | Reason Deferred |
-|------|----------------|-----------------|
-| Redis query cache | 3.7 | Premature; FAISS lookup is already fast at 500 chunks |
-| PubMedBERT embeddings | 3.6 | Slower on CPU; MiniLM is sufficient for MVP corpus size |
-| Hindi i18n | 6.7 | next-intl installed, but Hindi NER doesn't exist |
-| WCAG accessibility audit | 6.8 | Important but not MVP-blocking |
-| User accounts + prescription history | — | Postgres infrastructure exists; auth is placeholder |
-| User profile form (allergies, conditions) | 6.6 | Needs accounts system first |
-| ICD-10 code lookup | — | Schema has the field; no data source wired |
-| Qdrant production mode | 3.7 | FAISS is sufficient for MVP |
-| Fine-tuned BioBERT/MedBERT for NER | 2.x | Requires GPU; v3 upgrade |
-| Handwriting fine-tuning (TrOCR) | 1.x | Major ML effort; v3 |
+| Item | Reason Deferred |
+|------|-----------------|
+| Redis query cache | Premature; FAISS lookup is already fast at 500 chunks |
+| PubMedBERT embeddings | Slower on CPU; MiniLM is sufficient for MVP corpus size |
+| Hindi i18n | next-intl installed, but Hindi NER doesn't exist |
+| WCAG accessibility audit | Important but not MVP-blocking |
+| User accounts + prescription history | Postgres infrastructure exists; auth is placeholder |
+| ICD-10 code lookup | Schema has the field; no data source wired |
+| Qdrant production mode | FAISS is sufficient for MVP |
+| Fine-tuned BioBERT/MedBERT for NER | Requires GPU; v3 upgrade |
+| Handwriting fine-tuning (TrOCR) | Major ML effort; v3 |
+| Session auth (JWT/cookies) | Next.js proxy is sufficient for MVP |
+| WHO EML RAG chunks | Mostly names/forms/strengths; little Inform tier value |
 
 ---
 
@@ -542,13 +603,13 @@ These items are explicitly deferred from the MVP to keep scope realistic:
 
 | Week | Phase | Focus |
 |------|-------|-------|
-| 1 | Phase 0 | Gold set, eval script, baseline numbers |
+| 1 | Phase 0 | Gold set (synthetic + real), eval script, baseline numbers |
 | 2 | Phase 1 | Vision: A/B test preprocessing, model caching, multi-page PDF |
-| 3–4 | Phase 2 | Extraction: `en_ner_bc5cdr_md`, Kaggle brand data, dosage fractions |
-| 5 | Phase 3 | RAG: FAISS persistence, build-time corpus seeding, threshold calibration |
-| 6 | Phase 4 | Safety: DDInter/openFDA interactions, disclaimers, false reassurance fix |
-| 7 | Phase 5+6 | Gateway hardening + frontend MVP (editable results, safety cards) |
-| 8 | Phase 7 | CI expansion, demo deployment, privacy checklist |
+| 3–4 | Phase 2 | Extraction: `en_ner_bc5cdr_md`, brand data (license verified), dosage fractions |
+| 5 | Phase 3 | RAG: FAISS persistence, build-time corpus seeding, per-drug filtering, threshold calibration |
+| 6 | Phase 4 | Safety: openFDA interaction/pregnancy sections, disclaimers, false reassurance fix |
+| 7 | Phase 5+6 | Gateway hardening + frontend MVP (editable results, session-only profile, safety cards) |
+| 8 | Phase 7 | CI expansion (split per-PR vs nightly), demo deployment |
 
 **Critical path:** 0 → 1 → 2 → 3 → 4 → 5 (must be sequential). Phases 6 and 7 can overlap with 5.
 
@@ -559,16 +620,22 @@ These items are explicitly deferred from the MVP to keep scope realistic:
 | # | Topic | Detail | Status |
 |---|-------|--------|--------|
 | A1 | Language scope | English + Latin Rx abbreviations only. Hindi Rx deferred to v2.1. | Decided |
-| A2 | NER model | `en_ner_bc5cdr_md` (CHEMICAL + DISEASE labels), not `en_core_sci_sm` (generic ENTITY only). | Decided |
-| A3 | Brand data source | Kaggle A-Z Medicine Dataset + India NLEM. NOT CIMS (proprietary). | Decided |
-| A4 | Vector store | FAISS default (no extra container). Qdrant deferred to v2.1. | Decided |
+| A2 | NER model | `en_ner_bc5cdr_md` (CHEMICAL + DISEASE labels), not `en_core_sci_sm`. Pin spaCy + scispaCy + model versions together. | Decided |
+| A3 | Brand recognition | EntityRuler + brand_mapping.csv handles Indian brands. `en_ner_bc5cdr_md` will NOT recognize them — tested separately. | Decided |
+| A4 | Vector store | FAISS default with per-drug chunk-ID index. Qdrant deferred to v2.1. | Decided |
 | A5 | Corpus seeding | At Docker build time (or mounted volume), not at first boot. | Decided |
 | A6 | Auth | Next.js server route proxy (no API key in browser). JWT/sessions deferred to v2.1. | Decided |
-| A7 | Gemini fallback | Requires explicit user opt-in (PHI sent to Google). Default OFF. | Decided |
-| A8 | Audit logs | Metadata only — no drug names or OCR text (DPDP Act 2023 compliance). | Decided |
-| A9 | Gold standard | Human-annotated labels are the gold standard, not Gemini. Gemini is a "baseline". | Decided |
-| Q1 | DDInter license | Is DDInter's academic-use license compatible with this project? | Open |
-| Q2 | Image storage | Should prescription images be stored (with consent) for model improvement? Currently no — deleted after processing. | Open |
-| Q3 | ICD-10 codes | `DiagnosisItem.icd10_code` is in the schema but never populated. Pursue in v2.1? | Open |
-| Q4 | Deployment platform | Is Hugging Face Spaces CPU tier sufficient? Need to test with all models loaded. | Open |
-| Q5 | `.env.example` model name | `gemini-3.6-flash` doesn't exist. Should be `gemini-2.0-flash`. | Bug — fix immediately |
+| A7 | Rate limiting | In the Next.js API route using real client IP, NOT in the backend via slowapi. | Decided |
+| A8 | Gemini fallback | Requires explicit user opt-in (PHI sent to Google). Default OFF. | Decided |
+| A9 | Audit logs | Metadata only — no drug names or OCR text (DPDP Act 2023 compliance). | Decided |
+| A10 | Gold standard | Human-annotated labels are the gold standard. Gemini is a "baseline." | Decided |
+| A11 | Teratogen/pregnancy checks | Pull from openFDA `pregnancy` / `boxed_warning` sections. No hardcoded list. | Decided |
+| A12 | Safety metrics | Silent error rate + review rate tracked as a pair. "No known silent errors" on the gold set, not a safety guarantee. | Decided |
+| A13 | User profile | Session-only (Zustand store), no accounts needed. Sent per-request, never stored server-side. | Decided |
+| A14 | Demo deployment | HF Spaces single-container or Hetzner VPS. Compose stack doesn't map 1:1 to Spaces. | Decided |
+| A15 | WHO EML | Useful for brand→generic reference but NOT ingested as RAG chunks (too thin for Inform tier). | Decided |
+| Q1 | Kaggle A-Z dataset license | May have been scraped from a commercial pharmacy site. Verify before using. | Open |
+| Q2 | DDInter license | Academic-only. Compatible with this project? openFDA sections work without it. | Open |
+| Q3 | Image storage | Should images be stored (with consent) for model improvement? Currently no. | Open |
+| Q4 | ICD-10 codes | `DiagnosisItem.icd10_code` in the schema but never populated. Pursue in v2.1? | Open |
+| Q5 | Gemini model name | `gemini-3.6-flash` in `.env.example` — verify against Google's current model list. Don't trust any assumed name. | Open |
