@@ -1,0 +1,73 @@
+{
+  "rx_id": "rx_006",
+  "variant": "printed",
+  "medications": [
+    {
+      "brand_name": "Rantac 150",
+      "generic_name": "Ranitidine",
+      "strength": "150mg",
+      "form": "Tab",
+      "dosage_shorthand": "BD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "before",
+        "as_needed": false,
+        "duration_days": 7
+      },
+      "duration": "x 7 days",
+      "instructions": "before food"
+    },
+    {
+      "brand_name": "Augmentin 625",
+      "generic_name": "Amoxicillin and Clavulanate Potassium",
+      "strength": "625mg",
+      "form": "Tab",
+      "dosage_shorthand": "1-0-1",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": 7
+      },
+      "duration": "x 7 days",
+      "instructions": "after food"
+    },
+    {
+      "brand_name": "Monocef 500",
+      "generic_name": "Ceftriaxone",
+      "strength": "500mg",
+      "form": "Inj",
+      "dosage_shorthand": "BD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 5
+      },
+      "duration": "x 5 days",
+      "instructions": "IV"
+    }
+  ],
+  "diagnoses": [
+    "c/o fever, cough x 3 days",
+    "Dx: URTI"
+  ],
+  "general_notes": "Blood test after 3 days",
+  "raw_text_lines": [
+    "1. Tab. Rantac 150 150mg",
+    "BD x 7 days (before food)",
+    "2. Tab. Augmentin 625 625mg",
+    "1-0-1 x 7 days (after food)",
+    "3. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)"
+  ]
+}

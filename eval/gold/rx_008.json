@@ -1,0 +1,53 @@
+{
+  "rx_id": "rx_008",
+  "variant": "printed",
+  "medications": [
+    {
+      "brand_name": "Azee 500",
+      "generic_name": "Azithromycin",
+      "strength": "500mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": null,
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 3
+      },
+      "duration": "x 3 days",
+      "instructions": ""
+    },
+    {
+      "brand_name": "Rantac 150",
+      "generic_name": "Ranitidine",
+      "strength": "150mg",
+      "form": "Tab",
+      "dosage_shorthand": "BD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "before",
+        "as_needed": false,
+        "duration_days": 7
+      },
+      "duration": "x 7 days",
+      "instructions": "before food"
+    }
+  ],
+  "diagnoses": [
+    "k/c/o Type 2 Diabetes Mellitus",
+    "Dx: T2DM follow-up"
+  ],
+  "general_notes": "Review after 1 week",
+  "raw_text_lines": [
+    "1. Tab. Azee 500 500mg",
+    "OD x 3 days",
+    "2. Tab. Rantac 150 150mg",
+    "BD x 7 days (before food)"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "rx_id": "rx_001",
+  "variant": "printed",
+  "medications": [
+    {
+      "brand_name": "Dolo 650",
+      "generic_name": "Paracetamol",
+      "strength": "650mg",
+      "form": "Tab",
+      "dosage_shorthand": "1-0-1",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": 5
+      },
+      "duration": "x 5 days",
+      "instructions": "after food"
+    },
+    {
+      "brand_name": "Norflox TZ",
+      "generic_name": "Norfloxacin and Tinidazole",
+      "strength": "400mg+600mg",
+      "form": "Tab",
+      "dosage_shorthand": "BD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 5
+      },
+      "duration": "x 5 days",
+      "instructions": ""
+    }
+  ],
+  "diagnoses": [
+    "Dx: Upper Respiratory Tract Infection"
+  ],
+  "general_notes": "Follow up in 2 weeks",
+  "raw_text_lines": [
+    "1. Tab. Dolo 650 650mg",
+    "1-0-1 x 5 days (after food)",
+    "2. Tab. Norflox TZ 400mg+600mg",
+    "BD x 5 days"
+  ]
+}

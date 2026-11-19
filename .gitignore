@@ -69,3 +69,9 @@ ehthumbs.db
 Thumbs.db
 .vscode/
 .idea/
+
+# Real prescription test images (never commit — consented, anonymized, local only)
+eval/fixtures/real/*
+!eval/fixtures/real/.gitkeep
+eval/fixtures/ocr_output/*
+!eval/fixtures/ocr_output/.gitkeep

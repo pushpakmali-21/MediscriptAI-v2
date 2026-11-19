@@ -1,0 +1,72 @@
+{
+  "rx_id": "rx_014",
+  "variant": "handwritten",
+  "medications": [
+    {
+      "brand_name": "Combiflam",
+      "generic_name": "Ibuprofen and Paracetamol",
+      "strength": "400mg+325mg",
+      "form": "Tab",
+      "dosage_shorthand": "1-0-1",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": 3
+      },
+      "duration": "x 3 days",
+      "instructions": "after food"
+    },
+    {
+      "brand_name": "Shelcal 500",
+      "generic_name": "Calcium Carbonate and Vitamin D3",
+      "strength": "500mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": null,
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": 30
+      },
+      "duration": "x 1 month",
+      "instructions": "at bedtime"
+    },
+    {
+      "brand_name": "Augmentin 625",
+      "generic_name": "Amoxicillin and Clavulanate Potassium",
+      "strength": "625mg",
+      "form": "Tab",
+      "dosage_shorthand": "1-0-1",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": 7
+      },
+      "duration": "x 7 days",
+      "instructions": "after food"
+    }
+  ],
+  "diagnoses": [
+    "Dx: Gastritis"
+  ],
+  "general_notes": "Follow up in 2 weeks",
+  "raw_text_lines": [
+    "1. Tab. Combiflam 400mg+325mg",
+    "1-0-1 x 3 days (after food)",
+    "2. Tab. Shelcal 500 500mg",
+    "OD x 1 month (at bedtime)",
+    "3. Tab. Augmentin 625 625mg",
+    "1-0-1 x 7 days (after food)"
+  ]
+}

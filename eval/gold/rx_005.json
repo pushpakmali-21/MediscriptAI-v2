@@ -1,0 +1,53 @@
+{
+  "rx_id": "rx_005",
+  "variant": "printed",
+  "medications": [
+    {
+      "brand_name": "Ecosprin 75",
+      "generic_name": "Aspirin",
+      "strength": "75mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": null,
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": null
+      },
+      "duration": "continue",
+      "instructions": "after food"
+    },
+    {
+      "brand_name": "Allegra 120",
+      "generic_name": "Fexofenadine",
+      "strength": "120mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": null,
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 5
+      },
+      "duration": "x 5 days",
+      "instructions": ""
+    }
+  ],
+  "diagnoses": [
+    "c/o body ache, headache",
+    "Dx: Viral Fever"
+  ],
+  "general_notes": "",
+  "raw_text_lines": [
+    "1. Tab. Ecosprin 75 75mg",
+    "OD continue (after food)",
+    "2. Tab. Allegra 120 120mg",
+    "OD x 5 days"
+  ]
+}

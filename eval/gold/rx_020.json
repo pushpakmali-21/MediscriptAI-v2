@@ -1,0 +1,73 @@
+{
+  "rx_id": "rx_020",
+  "variant": "handwritten",
+  "medications": [
+    {
+      "brand_name": "Azee 500",
+      "generic_name": "Azithromycin",
+      "strength": "500mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": null,
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 3
+      },
+      "duration": "x 3 days",
+      "instructions": ""
+    },
+    {
+      "brand_name": "Combiflam",
+      "generic_name": "Ibuprofen and Paracetamol",
+      "strength": "400mg+325mg",
+      "form": "Tab",
+      "dosage_shorthand": "1-0-1",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": 3
+      },
+      "duration": "x 3 days",
+      "instructions": "after food"
+    },
+    {
+      "brand_name": "Ecosprin 75",
+      "generic_name": "Aspirin",
+      "strength": "75mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": null,
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": null
+      },
+      "duration": "continue",
+      "instructions": "after food"
+    }
+  ],
+  "diagnoses": [
+    "c/o allergic rhinitis",
+    "Dx: Allergic Rhinitis"
+  ],
+  "general_notes": "",
+  "raw_text_lines": [
+    "1. Tab. Azee 500 500mg",
+    "OD x 3 days",
+    "2. Tab. Combiflam 400mg+325mg",
+    "1-0-1 x 3 days (after food)",
+    "3. Tab. Ecosprin 75 75mg",
+    "OD continue (after food)"
+  ]
+}
