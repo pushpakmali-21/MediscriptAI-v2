@@ -49,5 +49,20 @@
     "OD continue (after food)",
     "2. Tab. Allegra 120 120mg",
     "OD x 5 days"
+  ],
+  "rendered_lines": [
+    "Dr. A. Kumar, MBBS, MS",
+    "General Hospital, Delhi",
+    "Reg No: DL/11223",
+    "Patient: Mr. REDACTED / M / 20y",
+    "Date: 22/4/2026",
+    "c/o body ache, headache",
+    "Dx: Viral Fever",
+    "Rx",
+    "1. Tab. Ecosprin 75 75mg",
+    "OD continue (after food)",
+    "2. Tab. Allegra 120 120mg",
+    "OD x 5 days",
+    "Dr. Signature"
   ]
 }

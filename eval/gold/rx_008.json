@@ -49,5 +49,21 @@
     "OD x 3 days",
     "2. Tab. Rantac 150 150mg",
     "BD x 7 days (before food)"
+  ],
+  "rendered_lines": [
+    "Dr. R. Sharma, MBBS, MD",
+    "City Hospital, Mumbai",
+    "Reg No: MH/12345",
+    "Patient: Mr. REDACTED / F / 22y",
+    "Date: 7/10/2026",
+    "k/c/o Type 2 Diabetes Mellitus",
+    "Dx: T2DM follow-up",
+    "Rx",
+    "1. Tab. Azee 500 500mg",
+    "OD x 3 days",
+    "2. Tab. Rantac 150 150mg",
+    "BD x 7 days (before food)",
+    "Review after 1 week",
+    "Dr. Signature"
   ]
 }

@@ -89,5 +89,24 @@
     "OD continue (after food)",
     "4. Tab. Metformin 500mg",
     "1-0-1 continue (after food)"
+  ],
+  "rendered_lines": [
+    "Dr. R. Sharma, MBBS, MD",
+    "City Hospital, Mumbai",
+    "Reg No: MH/12345",
+    "Patient: Mr. REDACTED / M / 27y",
+    "Date: 21/3/2026",
+    "c/o loose stools x 2 days",
+    "Dx: Acute Gastroenteritis",
+    "Rx",
+    "1. Tab. Azee 500 500mg",
+    "OD x 3 days",
+    "2. Tab. Pan 40 40mg",
+    "OD x 2 weeks (before food)",
+    "3. Tab. Ecosprin 75 75mg",
+    "OD continue (after food)",
+    "4. Tab. Metformin 500mg",
+    "1-0-1 continue (after food)",
+    "Dr. Signature"
   ]
 }

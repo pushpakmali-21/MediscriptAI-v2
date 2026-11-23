@@ -108,5 +108,25 @@
     "BD x 7 days (before food)",
     "5. Tab. Dolo 650 650mg",
     "1-0-1 x 5 days (after food)"
+  ],
+  "rendered_lines": [
+    "Dr. R. Sharma, MBBS, MD",
+    "City Hospital, Mumbai",
+    "Reg No: MH/12345",
+    "Patient: Mr. REDACTED / F / 55y",
+    "Date: 16/9/2026",
+    "Dx: Gastritis",
+    "Rx",
+    "1. Tab. Pan 40 40mg",
+    "OD x 2 weeks (before food)",
+    "2. Tab. Azee 500 500mg",
+    "OD x 3 days",
+    "3. Tab. Allegra 120 120mg",
+    "OD x 5 days",
+    "4. Tab. Rantac 150 150mg",
+    "BD x 7 days (before food)",
+    "5. Tab. Dolo 650 650mg",
+    "1-0-1 x 5 days (after food)",
+    "Dr. Signature"
   ]
 }

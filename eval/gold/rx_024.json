@@ -49,5 +49,20 @@
     "BD x 7 days (before food)",
     "2. Tab. Pan 40 40mg",
     "OD x 2 weeks (before food)"
+  ],
+  "rendered_lines": [
+    "Dr. R. Sharma, MBBS, MD",
+    "City Hospital, Mumbai",
+    "Reg No: MH/12345",
+    "Patient: Mr. REDACTED / M / 33y",
+    "Date: 13/2/2026",
+    "c/o fever, cough x 3 days",
+    "Dx: URTI",
+    "Rx",
+    "1. Tab. Rantac 150 150mg",
+    "BD x 7 days (before food)",
+    "2. Tab. Pan 40 40mg",
+    "OD x 2 weeks (before food)",
+    "Dr. Signature"
   ]
 }

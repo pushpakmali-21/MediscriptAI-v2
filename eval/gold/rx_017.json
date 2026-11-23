@@ -49,5 +49,21 @@
     "1-0-1 x 7 days (after food)",
     "2. Tab. Norflox TZ 400mg+600mg",
     "BD x 5 days"
+  ],
+  "rendered_lines": [
+    "Dr. R. Sharma, MBBS, MD",
+    "City Hospital, Mumbai",
+    "Reg No: MH/12345",
+    "Patient: Mrs. REDACTED / M / 73y",
+    "Date: 11/2/2026",
+    "c/o fever, cough x 3 days",
+    "Dx: URTI",
+    "Rx",
+    "1. Tab. Augmentin 625 625mg",
+    "1-0-1 x 7 days (after food)",
+    "2. Tab. Norflox TZ 400mg+600mg",
+    "BD x 5 days",
+    "Blood test after 3 days",
+    "Dr. Signature"
   ]
 }

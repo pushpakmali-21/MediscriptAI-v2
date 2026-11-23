@@ -109,5 +109,27 @@
     "OD x 2 weeks (before food)",
     "5. Tab. Allegra 120 120mg",
     "OD x 5 days"
+  ],
+  "rendered_lines": [
+    "Dr. Priya Patel, MBBS",
+    "Apollo Clinic, Pune",
+    "Reg No: MH/67890",
+    "Patient: Mrs. REDACTED / M / 34y",
+    "Date: 24/10/2026",
+    "c/o loose stools x 2 days",
+    "Dx: Acute Gastroenteritis",
+    "Rx",
+    "1. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)",
+    "2. Tab. Montair LC 10mg+5mg",
+    "HS x 2 weeks (at bedtime)",
+    "3. Tab. Metformin 500mg",
+    "1-0-1 continue (after food)",
+    "4. Tab. Pan 40 40mg",
+    "OD x 2 weeks (before food)",
+    "5. Tab. Allegra 120 120mg",
+    "OD x 5 days",
+    "Follow up in 2 weeks",
+    "Dr. Signature"
   ]
 }

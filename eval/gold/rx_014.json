@@ -68,5 +68,22 @@
     "OD x 1 month (at bedtime)",
     "3. Tab. Augmentin 625 625mg",
     "1-0-1 x 7 days (after food)"
+  ],
+  "rendered_lines": [
+    "Dr. R. Sharma, MBBS, MD",
+    "City Hospital, Mumbai",
+    "Reg No: MH/12345",
+    "Patient: Mr. REDACTED / M / 66y",
+    "Date: 18/3/2026",
+    "Dx: Gastritis",
+    "Rx",
+    "1. Tab. Combiflam 400mg+325mg",
+    "1-0-1 x 3 days (after food)",
+    "2. Tab. Shelcal 500 500mg",
+    "OD x 1 month (at bedtime)",
+    "3. Tab. Augmentin 625 625mg",
+    "1-0-1 x 7 days (after food)",
+    "Follow up in 2 weeks",
+    "Dr. Signature"
   ]
 }

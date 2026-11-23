@@ -29,6 +29,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+import re
+
 ROOT_DIR = Path(__file__).resolve().parents[1]
 SYNTHETIC_DIR = ROOT_DIR / "eval" / "fixtures" / "synthetic"
 REAL_DIR = ROOT_DIR / "eval" / "fixtures" / "real"
@@ -40,10 +42,23 @@ GOLD_DIR = ROOT_DIR / "eval" / "gold"
 # Metric helpers
 # ---------------------------------------------------------------------------
 
+def _normalize_text_for_cer(text: str) -> str:
+    """Lowercase + collapse whitespace.  Applied to both ref and hyp before CER/WER.
+    This eliminates spurious errors from capitalisation and multi-space gaps that
+    don't reflect OCR quality.
+    """
+    return " ".join(text.lower().split())
+
+
 def character_error_rate(reference: str, hypothesis: str) -> float:
-    """Levenshtein distance / max(1, len(reference)). Matches jiwer.cer."""
-    ref = reference.strip()
-    hyp = hypothesis.strip()
+    """Levenshtein distance / max(1, len(reference)).
+
+    Both strings are normalised (lowercase, collapsed whitespace) before
+    comparison so that case and spacing differences are not counted as errors.
+    Matches jiwer.cer on normalised input.
+    """
+    ref = _normalize_text_for_cer(reference)
+    hyp = _normalize_text_for_cer(hypothesis)
     if not ref:
         return 0.0 if not hyp else 1.0
 
@@ -59,9 +74,13 @@ def character_error_rate(reference: str, hypothesis: str) -> float:
 
 
 def word_error_rate(reference: str, hypothesis: str) -> float:
-    """Word-level Levenshtein distance / max(1, len(ref_words)). Matches jiwer.wer."""
-    ref_words = reference.strip().split()
-    hyp_words = hypothesis.strip().split()
+    """Word-level Levenshtein distance / max(1, len(ref_words)).
+
+    Both strings are normalised before comparison.  Matches jiwer.wer on
+    normalised input.
+    """
+    ref_words = _normalize_text_for_cer(reference).split()
+    hyp_words = _normalize_text_for_cer(hypothesis).split()
     if not ref_words:
         return 0.0 if not hyp_words else 1.0
 
@@ -81,6 +100,34 @@ def normalize_name(name: str) -> str:
     if not name:
         return ""
     return name.lower().strip().replace("-", " ").replace(".", "").replace(",", "").replace("/", " ")
+
+
+# Canonical dosage shorthand tokens (case-insensitive)
+_DOSAGE_SHORTHANDS = re.compile(
+    r"\b(od|bd|tds|qds|sos|prn|hs|stat|1-0-1|1-1-1|0-0-1|1-0-0|0-1-0|"
+    r"1-1-0|0-1-1|1-0-1-1|twice\s+daily|thrice\s+daily|once\s+daily|"
+    r"four\s+times|as\s+needed|at\s+bedtime)\b",
+    re.IGNORECASE,
+)
+
+
+def extract_dosage_shorthand(text: str) -> str:
+    """Extract the first dosage shorthand token from an arbitrary string.
+
+    This lets us compare gold['dosage_shorthand'] = "BD" against an extracted
+    dosage.raw like "2. Tab. Augmentin 625 625mg" or "BD x 7 days (after food)"
+    by normalising both sides to their shorthand token.
+
+    If no known shorthand is found, returns the full normalised text so the
+    field_match fall-through still works.
+    """
+    if not text:
+        return ""
+    m = _DOSAGE_SHORTHANDS.search(text)
+    if m:
+        # Normalise hyphens/spaces for uniform representation
+        return m.group(0).upper().replace(" ", "")
+    return normalize_name(text)
 
 
 def field_match(gold: str | None, extracted: str | None) -> bool:
@@ -258,7 +305,12 @@ def match_medications(
             e_dosage = e_med.get("dosage", e_med.get("frequency", ""))
             if isinstance(e_dosage, dict):
                 e_dosage = e_dosage.get("raw", "")
-            dosage_match = field_match(g_dosage, str(e_dosage))
+            # Normalise both sides to their dosage shorthand token so that
+            # gold="BD" matches extracted dosage.raw="BD x 5 days (after food)"
+            # but does NOT match a medicine-name line like "2. Tab. Augmentin 625".
+            g_dosage_norm = extract_dosage_shorthand(str(g_dosage))
+            e_dosage_norm = extract_dosage_shorthand(str(e_dosage))
+            dosage_match = bool(g_dosage_norm) and g_dosage_norm == e_dosage_norm
 
             needs_review = e_med.get("needs_review", False)
             confidence = e_med.get("confidence", 1.0)
@@ -279,6 +331,7 @@ def match_medications(
                 "extracted_strength": e_med.get("strength", ""),
                 "gold_dosage": g_dosage,
                 "extracted_dosage": str(e_dosage),
+                "extracted_dosage_norm": e_dosage_norm,
                 "name_match": name_match,
                 "generic_match": generic_match,
                 "strength_match": strength_match,
@@ -531,9 +584,19 @@ def main():
             sys.exit(1)
 
         # Compute document-level CER & WER
-        ref_text = " ".join(gold.get("raw_text_lines", []))
+        # Reference = rendered_lines (all text on the image in top-to-bottom
+        # order).  Falls back to raw_text_lines if rendered_lines not present
+        # (backward compat with gold files generated before this fix).
+        # Hypothesis = OCR lines sorted by bbox y-coordinate (top-to-bottom).
+        ref_lines = gold.get("rendered_lines") or gold.get("raw_text_lines", [])
+        ref_text = " ".join(ref_lines)
         ocr_lines = response.get("ocr_lines", [])
-        hyp_text = " ".join([l.get("text", "") for l in ocr_lines])
+        # Sort OCR lines top-to-bottom by the y-coordinate of their first bbox point
+        ocr_lines_sorted = sorted(
+            ocr_lines,
+            key=lambda l: l["bbox"][0][1] if isinstance(l.get("bbox"), list) and l["bbox"] else 0,
+        )
+        hyp_text = " ".join([l.get("text", "") for l in ocr_lines_sorted])
         
         cer = character_error_rate(ref_text, hyp_text)
         wer = word_error_rate(ref_text, hyp_text)

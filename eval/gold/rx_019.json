@@ -89,5 +89,24 @@
     "1-0-1 continue (after food)",
     "4. Tab. Norflox TZ 400mg+600mg",
     "BD x 5 days"
+  ],
+  "rendered_lines": [
+    "Dr. R. Sharma, MBBS, MD",
+    "City Hospital, Mumbai",
+    "Reg No: MH/12345",
+    "Patient: Mr. REDACTED / M / 24y",
+    "Date: 2/7/2026",
+    "k/c/o Type 2 Diabetes Mellitus",
+    "Dx: T2DM follow-up",
+    "Rx",
+    "1. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)",
+    "2. Tab. Combiflam 400mg+325mg",
+    "1-0-1 x 3 days (after food)",
+    "3. Tab. Metformin 500mg",
+    "1-0-1 continue (after food)",
+    "4. Tab. Norflox TZ 400mg+600mg",
+    "BD x 5 days",
+    "Dr. Signature"
   ]
 }

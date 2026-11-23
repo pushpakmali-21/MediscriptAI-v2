@@ -109,5 +109,27 @@
     "1-0-1 continue (after food)",
     "5. Tab. Ecosprin 75 75mg",
     "OD continue (after food)"
+  ],
+  "rendered_lines": [
+    "Dr. S. Gupta, MBBS, DNB",
+    "Life Care Hospital, Bangalore",
+    "Reg No: KA/44556",
+    "Patient: Mrs. REDACTED / F / 39y",
+    "Date: 1/10/2026",
+    "c/o fever, cough x 3 days",
+    "Dx: URTI",
+    "Rx",
+    "1. Tab. Montair LC 10mg+5mg",
+    "HS x 2 weeks (at bedtime)",
+    "2. Tab. Combiflam 400mg+325mg",
+    "1-0-1 x 3 days (after food)",
+    "3. Tab. Crocin Advance 500mg",
+    "SOS (if fever > 100F)",
+    "4. Tab. Metformin 500mg",
+    "1-0-1 continue (after food)",
+    "5. Tab. Ecosprin 75 75mg",
+    "OD continue (after food)",
+    "Review after 1 week",
+    "Dr. Signature"
   ]
 }

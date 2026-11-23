@@ -48,5 +48,20 @@
     "SOS (if fever > 100F)",
     "2. Tab. Rantac 150 150mg",
     "BD x 7 days (before food)"
+  ],
+  "rendered_lines": [
+    "Dr. A. Kumar, MBBS, MS",
+    "General Hospital, Delhi",
+    "Reg No: DL/11223",
+    "Patient: Mr. REDACTED / M / 64y",
+    "Date: 15/9/2026",
+    "Dx: Upper Respiratory Tract Infection",
+    "Rx",
+    "1. Tab. Crocin Advance 500mg",
+    "SOS (if fever > 100F)",
+    "2. Tab. Rantac 150 150mg",
+    "BD x 7 days (before food)",
+    "Follow up in 2 weeks",
+    "Dr. Signature"
   ]
 }

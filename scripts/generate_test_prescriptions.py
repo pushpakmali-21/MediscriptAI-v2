@@ -407,6 +407,23 @@ def render_prescription(rx: PrescriptionTemplate) -> tuple[Image.Image, dict[str
     y = PAGE_HEIGHT - 100
     draw.text((PAGE_WIDTH - 220, y), "Dr. Signature", fill=(150, 150, 150), font=font_small)
 
+    # Build rendered_lines: ALL text written onto the image in top-to-bottom
+    # visual order.  This is the correct CER reference — "what did the OCR
+    # engine have to read?" — as opposed to raw_text_lines which is only the
+    # medication section and is used for extraction/field-accuracy evaluation.
+    rendered_lines: list[str] = []
+    for line in rx.doctor_header.split("\n"):
+        rendered_lines.append(line.strip())
+    rendered_lines.append(rx.patient_line.strip())
+    rendered_lines.append(rx.date_line.strip())
+    for diag in rx.diagnosis_lines:
+        rendered_lines.append(diag.strip())
+    rendered_lines.append("Rx")
+    rendered_lines.extend(med_lines_text)
+    if rx.notes:
+        rendered_lines.append(rx.notes.strip())
+    rendered_lines.append("Dr. Signature")
+
     # Build gold label
     gold_label = {
         "rx_id": rx.rx_id,
@@ -415,6 +432,7 @@ def render_prescription(rx: PrescriptionTemplate) -> tuple[Image.Image, dict[str
         "diagnoses": [d for d in rx.diagnosis_lines],
         "general_notes": rx.notes,
         "raw_text_lines": med_lines_text,
+        "rendered_lines": rendered_lines,
     }
 
     for med in rx.medications:

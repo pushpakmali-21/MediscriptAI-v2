@@ -69,5 +69,23 @@
     "1-0-1 x 7 days (after food)",
     "3. Inj. Monocef 500 500mg",
     "BD x 5 days (IV)"
+  ],
+  "rendered_lines": [
+    "Dr. A. Kumar, MBBS, MS",
+    "General Hospital, Delhi",
+    "Reg No: DL/11223",
+    "Patient: Mrs. REDACTED / M / 28y",
+    "Date: 12/6/2026",
+    "c/o fever, cough x 3 days",
+    "Dx: URTI",
+    "Rx",
+    "1. Tab. Rantac 150 150mg",
+    "BD x 7 days (before food)",
+    "2. Tab. Augmentin 625 625mg",
+    "1-0-1 x 7 days (after food)",
+    "3. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)",
+    "Blood test after 3 days",
+    "Dr. Signature"
   ]
 }
