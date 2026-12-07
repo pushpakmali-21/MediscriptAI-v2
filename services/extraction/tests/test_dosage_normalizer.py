@@ -1,4 +1,4 @@
-from app.dosage_normalizer import parse_dosage
+from services.extraction.app.dosage_normalizer import parse_dosage
 
 
 def test_numeric_patterns():

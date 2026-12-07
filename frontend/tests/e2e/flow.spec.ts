@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test';
-import path from 'path';
 
 test('Landing -> Scan -> Dashboard smoke test', async ({ page }) => {
   // 1. Visit landing page
@@ -14,7 +13,7 @@ test('Landing -> Scan -> Dashboard smoke test', async ({ page }) => {
 
   // 3. Upload a mock file
   // Wait for file input to be ready
-  const fileInput = page.locator('input[type="file"]');
+  await expect(page.locator('input[type="file"]')).toBeVisible();
   
   // We won't actually trigger the backend extraction in this UI smoke test unless we have a mock API,
   // but we can verify the upload UI responds to file selection.

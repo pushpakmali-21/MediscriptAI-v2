@@ -33,9 +33,9 @@ jobs:
           ruff check .
           ruff format --check .
 
-  # ── Job 2: Schema Unit Tests ───────────────────────────────────
-  test-schemas:
-    name: "Test — Schema contracts (pytest)"
+  # ── Job 2: Python Unit Tests ───────────────────────────────────
+  test-python:
+    name: "Test — Python (pytest)"
     runs-on: ubuntu-latest
     needs: lint-python  # only run tests if linting passes
     steps:
@@ -48,8 +48,44 @@ jobs:
           cache: "pip"
 
       - name: Install test dependencies
-        run: pip install fastapi pydantic eval_type_backport uvicorn pytest pytest-asyncio httpx python-multipart python-dotenv pyyaml pymupdf opencv-python-headless numpy faiss-cpu pandas spacy rapidfuzz
+        run: pip install fastapi pydantic eval_type_backport uvicorn pytest pytest-asyncio httpx python-multipart python-dotenv pyyaml pymupdf opencv-python-headless numpy faiss-cpu pandas spacy rapidfuzz jiwer
 
-      - name: Run schema and backend tests
-        run: PYTHONPATH=".:services/backend-api:services/vision:services/extraction:services/rag" python -m pytest schemas/tests/ services/backend-api/tests/ services/rag/tests/ -v --tb=short
+      - name: Run all Python tests
+        run: python -m pytest -q
+
+  # ── Job 3: Frontend Quality Gate ───────────────────────────────
+  frontend-quality:
+    name: "Quality — Frontend"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend
+
+      - name: Run lint, types, tests, and production build
+        run: npm run quality --prefix frontend
+
+      - name: Verify build has no Google Fonts dependency
+        run: |
+          if rg -n "fonts.googleapis.com" frontend/.next/server frontend/.next/static; then
+            echo "Build output still references Google Fonts"
+            exit 1
+          fi
+
+  # This is the single required branch protection check for all quality jobs.
+  quality-gate:
+    name: "Quality — All"
+    runs-on: ubuntu-latest
+    needs: [lint-python, test-python, frontend-quality]
+    steps:
+      - name: Confirm all quality jobs passed
+        run: echo "Python lint, Python tests, and frontend quality passed"
 

@@ -2,15 +2,13 @@
 
 import { useUserStore } from '@/store/useUserStore';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useIsHydrated } from '@/hooks/useIsHydrated';
 import { ButtonLink, Button } from '@/components/ui/Button';
 import { DosageDots } from '@/components/ui/DosageDots';
 
 export default function DashboardPage() {
-  const { isAuthenticated, profile } = useUserStore();
-  const router = useRouter();
-  const [isClient, setIsClient] = useState(false);
+  const { profile } = useUserStore();
+  const isHydrated = useIsHydrated();
 
   // Mock data for the dashboard
   const currentMedicines = [
@@ -24,11 +22,7 @@ export default function DashboardPage() {
     { date: 'Sep 15, 2026', doctor: 'Dr. Patel', specialty: 'Cardiology' },
   ];
 
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  if (!isClient) return null; // Avoid hydration mismatch
+  if (!isHydrated) return null; // Avoid hydration mismatch
 
   return (
     <div className="flex-1 bg-[var(--color-paper)] px-4 py-8 sm:py-12">

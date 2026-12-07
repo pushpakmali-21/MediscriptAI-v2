@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ButtonLink } from "@/components/ui/Button";
 
 export default function NotFound() {
@@ -11,7 +10,7 @@ export default function NotFound() {
         Page not found
       </h2>
       <p className="text-ink-light max-w-sm mb-8">
-        The page you are looking for doesn't exist or has been moved.
+        The page you are looking for doesn&apos;t exist or has been moved.
       </p>
       <ButtonLink href="/" variant="primary">
         Return to Home

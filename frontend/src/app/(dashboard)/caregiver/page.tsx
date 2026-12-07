@@ -53,7 +53,7 @@ export default function CaregiverPage() {
               </div>
 
               <div className="border-t border-[var(--color-border-light)] pt-6 flex-1">
-                <h4 className="text-sm font-bold text-ink mb-4 font-display">Today's Schedule</h4>
+                <h4 className="text-sm font-bold text-ink mb-4 font-display">Today&apos;s Schedule</h4>
                 <div className="space-y-3">
                    <div className="flex justify-between items-center text-sm p-3 bg-[var(--color-success-light)] border border-[var(--color-success)] rounded-md">
                      <span className="font-semibold text-[var(--color-success)]">Amlodipine 5mg</span>

@@ -32,11 +32,10 @@ export function Header() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Close mobile menu on route change
-  useEffect(() => {
+  function closeMenus() {
     setIsMobileOpen(false);
     setIsProfileOpen(false);
-  }, [pathname]);
+  }
 
   // Close mobile menu on escape
   useEffect(() => {
@@ -104,6 +103,7 @@ export function Header() {
                 href={link.href}
                 aria-current={isActive ? "page" : undefined}
                 className="relative px-3 py-1.5 text-sm font-medium rounded-md transition-colors"
+                onClick={closeMenus}
                 style={{
                   color: isActive
                     ? "var(--color-brand-dark)"
@@ -177,6 +177,7 @@ export function Header() {
                     className="block px-3 py-2 text-sm transition-colors"
                     style={{ color: "var(--color-ink-light)" }}
                     role="menuitem"
+                    onClick={closeMenus}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.backgroundColor =
                         "var(--color-paper-warm)";
@@ -211,6 +212,7 @@ export function Header() {
               <Link
                 href="/login"
                 className="px-3 py-1.5 text-sm font-medium rounded-md transition-colors"
+                onClick={closeMenus}
                 style={{ color: "var(--color-ink-light)" }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.backgroundColor =
@@ -230,6 +232,7 @@ export function Header() {
                   backgroundColor: "var(--color-brand)",
                   borderColor: "var(--color-brand-dark)",
                 }}
+                onClick={closeMenus}
               >
                 Register
               </Link>
@@ -297,6 +300,7 @@ export function Header() {
                   href={link.href}
                   aria-current={isActive ? "page" : undefined}
                   className="px-3 py-2.5 text-sm font-medium rounded-md"
+                  onClick={closeMenus}
                   style={{
                     color: isActive
                       ? "var(--color-brand-dark)"
@@ -323,6 +327,7 @@ export function Header() {
                 href="/profile"
                 className="px-3 py-2.5 text-sm font-medium rounded-md"
                 style={{ color: "var(--color-ink-light)" }}
+                onClick={closeMenus}
               >
                 Medical Profile
               </Link>
@@ -344,6 +349,7 @@ export function Header() {
                   color: "var(--color-ink-light)",
                   borderColor: "var(--color-border)",
                 }}
+                onClick={closeMenus}
               >
                 Log in
               </Link>
@@ -354,6 +360,7 @@ export function Header() {
                   color: "white",
                   backgroundColor: "var(--color-brand)",
                 }}
+                onClick={closeMenus}
               >
                 Register
               </Link>
