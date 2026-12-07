@@ -1,12 +1,13 @@
 "use client";
 
 import { useUserStore } from '@/store/useUserStore';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
+import { useIsHydrated } from '@/hooks/useIsHydrated';
 
 export default function ProfilePage() {
   const { profile, setProfile } = useUserStore();
-  const [isClient, setIsClient] = useState(false);
+  const isHydrated = useIsHydrated();
   const [isSaved, setIsSaved] = useState(false);
   
   const [formData, setFormData] = useState({
@@ -16,17 +17,6 @@ export default function ProfilePage() {
     allergies: profile?.allergies?.join(', ') || '',
     chronicConditions: profile?.chronicConditions?.join(', ') || '',
   });
-
-  useEffect(() => {
-    setIsClient(true);
-    setFormData({
-      name: profile?.name || '',
-      age: profile?.age || '',
-      weight: profile?.weight || '',
-      allergies: profile?.allergies?.join(', ') || '',
-      chronicConditions: profile?.chronicConditions?.join(', ') || '',
-    });
-  }, [profile]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,7 +33,7 @@ export default function ProfilePage() {
     setTimeout(() => setIsSaved(false), 3000);
   };
 
-  if (!isClient) return null;
+  if (!isHydrated) return null;
 
   return (
     <div className="flex-1 bg-[var(--color-paper)] px-4 py-8 sm:py-12">

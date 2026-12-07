@@ -9,7 +9,7 @@
    ============================================ */
 
 @theme {
-  /* Fonts — loaded via next/font in layout.tsx */
+  /* Fonts — self-hosted with next/font/local in layout.tsx */
   --font-display: var(--font-fraunces), "Georgia", serif;
   --font-body: var(--font-inter-tight), "Helvetica Neue", sans-serif;
   --font-mono: var(--font-jetbrains-mono), "Menlo", monospace;

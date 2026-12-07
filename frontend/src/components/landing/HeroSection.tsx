@@ -1,6 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const mediaQuery = window.matchMedia(REDUCED_MOTION_QUERY);
+  mediaQuery.addEventListener("change", onChange);
+  return () => mediaQuery.removeEventListener("change", onChange);
+}
+
+function getReducedMotionSnapshot() {
+  return window.matchMedia(REDUCED_MOTION_QUERY).matches;
+}
 
 /* ─── Mock prescription data (clearly labelled as demo) ─── */
 const DEMO_MEDICINES = [
@@ -113,25 +125,17 @@ function ConfidenceDot({ confidence }: { confidence: number }) {
 }
 
 export function HeroSection() {
-  const [decoded, setDecoded] = useState(false);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const prefersReducedMotion = useSyncExternalStore(
+    subscribeToReducedMotion,
+    getReducedMotionSnapshot,
+    () => false,
+  );
+  const [animationReady, setAnimationReady] = useState(false);
+  const decoded = prefersReducedMotion || animationReady;
 
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReducedMotion(mq.matches);
-
-    const handler = (e: MediaQueryListEvent) =>
-      setPrefersReducedMotion(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
-
-  useEffect(() => {
-    if (prefersReducedMotion) {
-      setDecoded(true);
-      return;
-    }
-    const timer = setTimeout(() => setDecoded(true), 400);
+    if (prefersReducedMotion) return;
+    const timer = setTimeout(() => setAnimationReady(true), 400);
     return () => clearTimeout(timer);
   }, [prefersReducedMotion]);
 

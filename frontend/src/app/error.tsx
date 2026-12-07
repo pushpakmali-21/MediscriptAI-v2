@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 
 export default function ErrorBoundary({
@@ -10,6 +11,7 @@ export default function ErrorBoundary({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const router = useRouter();
   useEffect(() => {
     // In production, this would report to Sentry/Crashlytics
     console.error("Application error:", error);
@@ -34,7 +36,7 @@ export default function ErrorBoundary({
         <Button onClick={() => reset()} variant="primary">
           Try again
         </Button>
-        <Button onClick={() => window.location.href = '/'} variant="secondary">
+        <Button onClick={() => router.push("/")} variant="secondary">
           Go to Home
         </Button>
       </div>

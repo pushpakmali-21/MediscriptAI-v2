@@ -124,18 +124,17 @@ cd frontend && npm install && npm run dev
 
 ## Verification & Evaluation
 
-```bash
-# Python lint, formatting, and test suites
-.venv/bin/ruff check . && .venv/bin/ruff format --check .
-.venv/bin/python3 -m pytest schemas/tests/ services/backend-api/tests/ services/rag/tests/ -v
-.venv/bin/python3 -m pytest scripts/tests/ -v
-PYTHONPATH=services/extraction .venv/bin/python3 -m pytest services/extraction/tests/ -v
+Run the complete quality gate from the repository root (Python lint and format, all Python tests, frontend lint and types, frontend unit tests, and production build):
 
+```bash
+make quality
+```
+
+Run the retrieval and safety evaluation separately:
+
+```bash
 # RAG retrieval Recall@5 & 3-tier safety routing evaluation
 .venv/bin/python3 eval/run_rag_eval.py
-
-# Frontend TypeScript & Vitest checks
-cd frontend && npx tsc --noEmit && npm test -- --run
 ```
 
 ---
