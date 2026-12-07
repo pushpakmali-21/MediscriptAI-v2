@@ -5,7 +5,7 @@ Represents contracts for query routing, retrieved medical context, and patient e
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 
 from pydantic import BaseModel, Field
@@ -61,4 +61,4 @@ class RAGQueryResponse(BaseModel):
     medical_disclaimer: str = Field(
         default="This explanation is for informational purposes only. Do not change medications or dosages without consulting your doctor."
     )
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

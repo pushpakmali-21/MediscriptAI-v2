@@ -5,7 +5,7 @@ Represents the contract between Vision/OCR services (Phase 4) and downstream NER
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -88,7 +88,7 @@ class RawPrescriptionText(BaseModel):
     regions: list[ExtractedRegion] = Field(
         default_factory=list, description="Segmented text blocks/regions"
     )
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     model_config = ConfigDict(
         json_schema_extra={

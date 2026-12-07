@@ -5,7 +5,7 @@ Represents the output contract of Entity Extraction (Phase 5) and downstream ver
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 
 from pydantic import BaseModel, Field
@@ -160,4 +160,4 @@ class StructuredPrescription(BaseModel):
         default=False,
         description="True if confidence is low or critical anomaly flagged",
     )
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

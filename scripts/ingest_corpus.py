@@ -1,6 +1,6 @@
 import argparse
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import requests
@@ -34,7 +34,7 @@ def chunk_label(label: dict[str, Any]) -> list[dict[str, Any]]:
         "adverse_reactions",
     ]
 
-    retrieval_date = datetime.now(timezone.utc).isoformat()
+    retrieval_date = datetime.now(UTC).isoformat()
 
     for section in sections:
         if section in label:
