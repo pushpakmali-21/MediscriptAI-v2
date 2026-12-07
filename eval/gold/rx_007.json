@@ -1,0 +1,69 @@
+{
+  "rx_id": "rx_007",
+  "variant": "printed",
+  "medications": [
+    {
+      "brand_name": "Shelcal 500",
+      "generic_name": "Calcium Carbonate and Vitamin D3",
+      "strength": "500mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": null,
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": 30
+      },
+      "duration": "x 1 month",
+      "instructions": "at bedtime"
+    },
+    {
+      "brand_name": "Montair LC",
+      "generic_name": "Montelukast and Levocetirizine",
+      "strength": "10mg+5mg",
+      "form": "Tab",
+      "dosage_shorthand": "HS",
+      "dosage_canonical": {
+        "morning": null,
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 14
+      },
+      "duration": "x 2 weeks",
+      "instructions": "at bedtime"
+    }
+  ],
+  "diagnoses": [
+    "c/o fever, cough x 3 days",
+    "Dx: URTI"
+  ],
+  "general_notes": "Blood test after 3 days",
+  "raw_text_lines": [
+    "1. Tab. Shelcal 500 500mg",
+    "OD x 1 month (at bedtime)",
+    "2. Tab. Montair LC 10mg+5mg",
+    "HS x 2 weeks (at bedtime)"
+  ],
+  "rendered_lines": [
+    "Dr. Priya Patel, MBBS",
+    "Apollo Clinic, Pune",
+    "Reg No: MH/67890",
+    "Patient: Mr. REDACTED / F / 47y",
+    "Date: 13/5/2026",
+    "c/o fever, cough x 3 days",
+    "Dx: URTI",
+    "Rx",
+    "1. Tab. Shelcal 500 500mg",
+    "OD x 1 month (at bedtime)",
+    "2. Tab. Montair LC 10mg+5mg",
+    "HS x 2 weeks (at bedtime)",
+    "Blood test after 3 days",
+    "Dr. Signature"
+  ]
+}

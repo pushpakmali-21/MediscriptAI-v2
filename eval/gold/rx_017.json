@@ -1,0 +1,69 @@
+{
+  "rx_id": "rx_017",
+  "variant": "handwritten",
+  "medications": [
+    {
+      "brand_name": "Augmentin 625",
+      "generic_name": "Amoxicillin and Clavulanate Potassium",
+      "strength": "625mg",
+      "form": "Tab",
+      "dosage_shorthand": "1-0-1",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": 7
+      },
+      "duration": "x 7 days",
+      "instructions": "after food"
+    },
+    {
+      "brand_name": "Norflox TZ",
+      "generic_name": "Norfloxacin and Tinidazole",
+      "strength": "400mg+600mg",
+      "form": "Tab",
+      "dosage_shorthand": "BD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 5
+      },
+      "duration": "x 5 days",
+      "instructions": ""
+    }
+  ],
+  "diagnoses": [
+    "c/o fever, cough x 3 days",
+    "Dx: URTI"
+  ],
+  "general_notes": "Blood test after 3 days",
+  "raw_text_lines": [
+    "1. Tab. Augmentin 625 625mg",
+    "1-0-1 x 7 days (after food)",
+    "2. Tab. Norflox TZ 400mg+600mg",
+    "BD x 5 days"
+  ],
+  "rendered_lines": [
+    "Dr. R. Sharma, MBBS, MD",
+    "City Hospital, Mumbai",
+    "Reg No: MH/12345",
+    "Patient: Mrs. REDACTED / M / 73y",
+    "Date: 11/2/2026",
+    "c/o fever, cough x 3 days",
+    "Dx: URTI",
+    "Rx",
+    "1. Tab. Augmentin 625 625mg",
+    "1-0-1 x 7 days (after food)",
+    "2. Tab. Norflox TZ 400mg+600mg",
+    "BD x 5 days",
+    "Blood test after 3 days",
+    "Dr. Signature"
+  ]
+}

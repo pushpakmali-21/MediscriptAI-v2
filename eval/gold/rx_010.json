@@ -1,0 +1,112 @@
+{
+  "rx_id": "rx_010",
+  "variant": "printed",
+  "medications": [
+    {
+      "brand_name": "Azee 500",
+      "generic_name": "Azithromycin",
+      "strength": "500mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": null,
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 3
+      },
+      "duration": "x 3 days",
+      "instructions": ""
+    },
+    {
+      "brand_name": "Pan 40",
+      "generic_name": "Pantoprazole",
+      "strength": "40mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": null,
+        "with_food": "before",
+        "as_needed": false,
+        "duration_days": 14
+      },
+      "duration": "x 2 weeks",
+      "instructions": "before food"
+    },
+    {
+      "brand_name": "Ecosprin 75",
+      "generic_name": "Aspirin",
+      "strength": "75mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": null,
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": null
+      },
+      "duration": "continue",
+      "instructions": "after food"
+    },
+    {
+      "brand_name": "Metformin",
+      "generic_name": "Metformin",
+      "strength": "500mg",
+      "form": "Tab",
+      "dosage_shorthand": "1-0-1",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": null
+      },
+      "duration": "continue",
+      "instructions": "after food"
+    }
+  ],
+  "diagnoses": [
+    "c/o loose stools x 2 days",
+    "Dx: Acute Gastroenteritis"
+  ],
+  "general_notes": "",
+  "raw_text_lines": [
+    "1. Tab. Azee 500 500mg",
+    "OD x 3 days",
+    "2. Tab. Pan 40 40mg",
+    "OD x 2 weeks (before food)",
+    "3. Tab. Ecosprin 75 75mg",
+    "OD continue (after food)",
+    "4. Tab. Metformin 500mg",
+    "1-0-1 continue (after food)"
+  ],
+  "rendered_lines": [
+    "Dr. R. Sharma, MBBS, MD",
+    "City Hospital, Mumbai",
+    "Reg No: MH/12345",
+    "Patient: Mr. REDACTED / M / 27y",
+    "Date: 21/3/2026",
+    "c/o loose stools x 2 days",
+    "Dx: Acute Gastroenteritis",
+    "Rx",
+    "1. Tab. Azee 500 500mg",
+    "OD x 3 days",
+    "2. Tab. Pan 40 40mg",
+    "OD x 2 weeks (before food)",
+    "3. Tab. Ecosprin 75 75mg",
+    "OD continue (after food)",
+    "4. Tab. Metformin 500mg",
+    "1-0-1 continue (after food)",
+    "Dr. Signature"
+  ]
+}

@@ -121,12 +121,21 @@ def extract_entities(req: OCRExtractRequest):
     diagnoses = []
     general_notes = []
 
-    # Process lines
-    for line in req.lines:
-        doc = nlp(line.text)
+    # Sort lines top-to-bottom by bbox y-coordinate so that the 2-line window
+    # (medicine line → dosage schedule line) works correctly regardless of the
+    # order the OCR engine returned them.
+    lines = sorted(req.lines, key=lambda l: l.bbox[0][1] if l.bbox else 0)
 
-        # Super simple heuristic extraction for demo purposes based on rules
-        # Real-world would use a specialized medical model like scispaCy
+    # Process lines with a 2-line sliding window.
+    # When line N is detected as a medicine line, line N+1 is checked for a
+    # dosage schedule pattern and consumed (skipped as a standalone entity).
+    skip_next: bool = False
+    for line_idx, line in enumerate(lines):
+        if skip_next:
+            skip_next = False
+            continue
+
+        doc = nlp(line.text)
 
         # Check if it looks like a medication line
         is_medication = False
@@ -154,7 +163,6 @@ def extract_entities(req: OCRExtractRequest):
 
         if not is_medication:
             # Maybe it's a diagnosis? Or just general notes.
-            # Look for keywords or fallback to notes.
             if "dx:" in line.text.lower() or "diagnosis:" in line.text.lower():
                 diagnoses.append(line.text)
             else:
@@ -177,8 +185,22 @@ def extract_entities(req: OCRExtractRequest):
         # Attempt brand mapping
         name_normalized, generic_name = map_brand_to_generic(raw_name)
 
-        # Parse dosage
-        dosage_info = parse_dosage(line.text)
+        # 2-line sliding window: check the NEXT line for a dosage schedule.
+        # If line N+1 exists and matches a schedule pattern, use it for dosage
+        # and mark it as consumed (skip_next=True).
+        dosage_text = line.text  # default: same line (poor quality)
+        dosage_bbox = line.bbox
+        if line_idx + 1 < len(lines):
+            next_line = lines[line_idx + 1]
+            dosage_info_next = parse_dosage(next_line.text)
+            # Accept the next line as the dosage line if its confidence is
+            # higher than the low-confidence default (0.2 means no match).
+            if dosage_info_next.get("confidence", 0) > 0.2:
+                dosage_text = next_line.text
+                dosage_bbox = next_line.bbox
+                skip_next = True
+
+        dosage_info = parse_dosage(dosage_text)
 
         # Calculate combined confidence
         line_conf = line.confidence
@@ -197,7 +219,7 @@ def extract_entities(req: OCRExtractRequest):
                 route=route,
                 dosage=dosage_info,
                 confidence=combined_conf,
-                source_line_bbox=line.bbox,
+                source_line_bbox=dosage_bbox,
                 needs_review=needs_review,
             )
         )

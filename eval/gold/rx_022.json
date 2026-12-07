@@ -1,0 +1,135 @@
+{
+  "rx_id": "rx_022",
+  "variant": "noisy",
+  "medications": [
+    {
+      "brand_name": "Azee 500",
+      "generic_name": "Azithromycin",
+      "strength": "500mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": null,
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 3
+      },
+      "duration": "x 3 days",
+      "instructions": ""
+    },
+    {
+      "brand_name": "Rantac 150",
+      "generic_name": "Ranitidine",
+      "strength": "150mg",
+      "form": "Tab",
+      "dosage_shorthand": "BD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "before",
+        "as_needed": false,
+        "duration_days": 7
+      },
+      "duration": "x 7 days",
+      "instructions": "before food"
+    },
+    {
+      "brand_name": "Monocef 500",
+      "generic_name": "Ceftriaxone",
+      "strength": "500mg",
+      "form": "Inj",
+      "dosage_shorthand": "BD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 5
+      },
+      "duration": "x 5 days",
+      "instructions": "IV"
+    },
+    {
+      "brand_name": "Dolo 650",
+      "generic_name": "Paracetamol",
+      "strength": "650mg",
+      "form": "Tab",
+      "dosage_shorthand": "1-0-1",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": 5
+      },
+      "duration": "x 5 days",
+      "instructions": "after food"
+    },
+    {
+      "brand_name": "Pan 40",
+      "generic_name": "Pantoprazole",
+      "strength": "40mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": null,
+        "with_food": "before",
+        "as_needed": false,
+        "duration_days": 14
+      },
+      "duration": "x 2 weeks",
+      "instructions": "before food"
+    }
+  ],
+  "diagnoses": [
+    "c/o body ache, headache",
+    "Dx: Viral Fever"
+  ],
+  "general_notes": "Follow up in 2 weeks",
+  "raw_text_lines": [
+    "1. Tab. Azee 500 500mg",
+    "OD x 3 days",
+    "2. Tab. Rantac 150 150mg",
+    "BD x 7 days (before food)",
+    "3. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)",
+    "4. Tab. Dolo 650 650mg",
+    "1-0-1 x 5 days (after food)",
+    "5. Tab. Pan 40 40mg",
+    "OD x 2 weeks (before food)"
+  ],
+  "rendered_lines": [
+    "Dr. S. Gupta, MBBS, DNB",
+    "Life Care Hospital, Bangalore",
+    "Reg No: KA/44556",
+    "Patient: Mrs. REDACTED / F / 68y",
+    "Date: 26/8/2026",
+    "c/o body ache, headache",
+    "Dx: Viral Fever",
+    "Rx",
+    "1. Tab. Azee 500 500mg",
+    "OD x 3 days",
+    "2. Tab. Rantac 150 150mg",
+    "BD x 7 days (before food)",
+    "3. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)",
+    "4. Tab. Dolo 650 650mg",
+    "1-0-1 x 5 days (after food)",
+    "5. Tab. Pan 40 40mg",
+    "OD x 2 weeks (before food)",
+    "Follow up in 2 weeks",
+    "Dr. Signature"
+  ]
+}

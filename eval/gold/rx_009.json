@@ -1,0 +1,135 @@
+{
+  "rx_id": "rx_009",
+  "variant": "printed",
+  "medications": [
+    {
+      "brand_name": "Monocef 500",
+      "generic_name": "Ceftriaxone",
+      "strength": "500mg",
+      "form": "Inj",
+      "dosage_shorthand": "BD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 5
+      },
+      "duration": "x 5 days",
+      "instructions": "IV"
+    },
+    {
+      "brand_name": "Montair LC",
+      "generic_name": "Montelukast and Levocetirizine",
+      "strength": "10mg+5mg",
+      "form": "Tab",
+      "dosage_shorthand": "HS",
+      "dosage_canonical": {
+        "morning": null,
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 14
+      },
+      "duration": "x 2 weeks",
+      "instructions": "at bedtime"
+    },
+    {
+      "brand_name": "Metformin",
+      "generic_name": "Metformin",
+      "strength": "500mg",
+      "form": "Tab",
+      "dosage_shorthand": "1-0-1",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": null
+      },
+      "duration": "continue",
+      "instructions": "after food"
+    },
+    {
+      "brand_name": "Pan 40",
+      "generic_name": "Pantoprazole",
+      "strength": "40mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": null,
+        "with_food": "before",
+        "as_needed": false,
+        "duration_days": 14
+      },
+      "duration": "x 2 weeks",
+      "instructions": "before food"
+    },
+    {
+      "brand_name": "Allegra 120",
+      "generic_name": "Fexofenadine",
+      "strength": "120mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": null,
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 5
+      },
+      "duration": "x 5 days",
+      "instructions": ""
+    }
+  ],
+  "diagnoses": [
+    "c/o loose stools x 2 days",
+    "Dx: Acute Gastroenteritis"
+  ],
+  "general_notes": "Follow up in 2 weeks",
+  "raw_text_lines": [
+    "1. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)",
+    "2. Tab. Montair LC 10mg+5mg",
+    "HS x 2 weeks (at bedtime)",
+    "3. Tab. Metformin 500mg",
+    "1-0-1 continue (after food)",
+    "4. Tab. Pan 40 40mg",
+    "OD x 2 weeks (before food)",
+    "5. Tab. Allegra 120 120mg",
+    "OD x 5 days"
+  ],
+  "rendered_lines": [
+    "Dr. Priya Patel, MBBS",
+    "Apollo Clinic, Pune",
+    "Reg No: MH/67890",
+    "Patient: Mrs. REDACTED / M / 34y",
+    "Date: 24/10/2026",
+    "c/o loose stools x 2 days",
+    "Dx: Acute Gastroenteritis",
+    "Rx",
+    "1. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)",
+    "2. Tab. Montair LC 10mg+5mg",
+    "HS x 2 weeks (at bedtime)",
+    "3. Tab. Metformin 500mg",
+    "1-0-1 continue (after food)",
+    "4. Tab. Pan 40 40mg",
+    "OD x 2 weeks (before food)",
+    "5. Tab. Allegra 120 120mg",
+    "OD x 5 days",
+    "Follow up in 2 weeks",
+    "Dr. Signature"
+  ]
+}

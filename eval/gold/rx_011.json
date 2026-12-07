@@ -1,0 +1,134 @@
+{
+  "rx_id": "rx_011",
+  "variant": "printed",
+  "medications": [
+    {
+      "brand_name": "Monocef 500",
+      "generic_name": "Ceftriaxone",
+      "strength": "500mg",
+      "form": "Inj",
+      "dosage_shorthand": "BD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 5
+      },
+      "duration": "x 5 days",
+      "instructions": "IV"
+    },
+    {
+      "brand_name": "Shelcal 500",
+      "generic_name": "Calcium Carbonate and Vitamin D3",
+      "strength": "500mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": null,
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": 30
+      },
+      "duration": "x 1 month",
+      "instructions": "at bedtime"
+    },
+    {
+      "brand_name": "Metformin",
+      "generic_name": "Metformin",
+      "strength": "500mg",
+      "form": "Tab",
+      "dosage_shorthand": "1-0-1",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": null
+      },
+      "duration": "continue",
+      "instructions": "after food"
+    },
+    {
+      "brand_name": "Ecosprin 75",
+      "generic_name": "Aspirin",
+      "strength": "75mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": null,
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": null
+      },
+      "duration": "continue",
+      "instructions": "after food"
+    },
+    {
+      "brand_name": "Allegra 120",
+      "generic_name": "Fexofenadine",
+      "strength": "120mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": null,
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 5
+      },
+      "duration": "x 5 days",
+      "instructions": ""
+    }
+  ],
+  "diagnoses": [
+    "k/c/o Type 2 Diabetes Mellitus",
+    "Dx: T2DM follow-up"
+  ],
+  "general_notes": "",
+  "raw_text_lines": [
+    "1. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)",
+    "2. Tab. Shelcal 500 500mg",
+    "OD x 1 month (at bedtime)",
+    "3. Tab. Metformin 500mg",
+    "1-0-1 continue (after food)",
+    "4. Tab. Ecosprin 75 75mg",
+    "OD continue (after food)",
+    "5. Tab. Allegra 120 120mg",
+    "OD x 5 days"
+  ],
+  "rendered_lines": [
+    "Dr. R. Sharma, MBBS, MD",
+    "City Hospital, Mumbai",
+    "Reg No: MH/12345",
+    "Patient: Mr. REDACTED / F / 74y",
+    "Date: 18/5/2026",
+    "k/c/o Type 2 Diabetes Mellitus",
+    "Dx: T2DM follow-up",
+    "Rx",
+    "1. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)",
+    "2. Tab. Shelcal 500 500mg",
+    "OD x 1 month (at bedtime)",
+    "3. Tab. Metformin 500mg",
+    "1-0-1 continue (after food)",
+    "4. Tab. Ecosprin 75 75mg",
+    "OD continue (after food)",
+    "5. Tab. Allegra 120 120mg",
+    "OD x 5 days",
+    "Dr. Signature"
+  ]
+}

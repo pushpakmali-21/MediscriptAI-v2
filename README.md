@@ -1,57 +1,108 @@
-# MediScript AI 🩺
+# MediScript-AI v2 — Real Pipeline Implementation
 
-An Intelligent Medical Prescription Interpretation, Translation and Patient Assistance System.
+> **This is the real implementation.**
+> The original demo repo ([pushpakmali-21/MediscriptAI](https://github.com/pushpakmali-21/MediscriptAI)) bypasses the pipeline by sending images directly to the Gemini API. This v2 repo replaces that shortcut with a proper microservice architecture.
 
-## Architecture Overview
-MediScript AI is built with a modern, decoupled architecture:
-- **Frontend:** Next.js (App Router), TypeScript, Tailwind CSS, Framer Motion, Zustand.
-- **Backend (Proposed):** FastAPI or Node.js.
-- **Database:** PostgreSQL for relational data, Redis for caching.
-- **AI/ML Layer:** 
-  - Vision Language Models (VLM) / OCR for prescription extraction.
-  - NLP for parsing dosages and frequencies.
-  - FAISS / Qdrant for RAG-based medical knowledge retrieval.
-- **Safety System:** 3-Tier Response Architecture (Explanation, Info, Safety Guidance).
+---
 
-## Setup Instructions
+## Architecture
 
-### Prerequisites
-- Node.js (v18+)
-- npm or pnpm
-- Python 3.9+ (if setting up the backend)
-
-### Frontend Setup
-1. Navigate to the frontend directory:
-   ```bash
-   cd frontend
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Start the development server:
-   ```bash
-   npm run dev
-   ```
-4. Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-## Environment Variables
-Create a `.env.local` file in the `frontend` directory:
-```env
-NEXT_PUBLIC_API_URL=http://localhost:8000/api
-# Add authentication and external API keys here
+```
+Client (Next.js)
+     │  POST /api/v1/extract  (multipart image)
+     ▼
+┌─────────────────────────────────┐
+│  Gateway / Backend-API  :8000   │  FastAPI orchestrator
+└──────────────┬──────────────────┘
+               │
+     ┌─────────┴─────────┐
+     ▼                   ▼
+┌──────────┐       ┌────────────┐
+│  Vision  │       │  Extraction│
+│  :8001   │──────▶│   :8002    │
+│ EasyOCR  │       │ spaCy NER  │
+│  OpenCV  │       │ dosage norm│
+└──────────┘       └─────┬──────┘
+                         │
+                         ▼
+                  ┌────────────┐
+                  │    RAG     │
+                  │   :8003    │
+                  │ FAISS/     │
+                  │ Qdrant     │
+                  └─────┬──────┘
+                        │
+                        ▼
+               ┌────────────────┐
+               │  Safety Layer  │
+               │ (in-process)   │
+               │ 3-tier routing │
+               └────────────────┘
 ```
 
-## Integration Guide
-- **OCR/VLM Services:** Update the mock processing logic in `src/app/scan/page.tsx` to call your dedicated VLM endpoints.
-- **RAG Infrastructure:** The AI Assistant in `src/app/(scanner)/results/[id]/page.tsx` currently uses mock responses. Hook this up to your LLM + Vector DB endpoints to retrieve contextual, ground-truth medical data.
-- **Authentication:** Integrate your preferred provider (e.g., NextAuth.js or Firebase) into `src/store/useUserStore.ts` and the `login/register` pages.
+## Services
 
-## Usage
-- **Home:** Landing page explaining the value proposition.
-- **Scan:** Upload PDF or Image prescriptions.
-- **Results:** Interactive bounding-box viewer and RAG AI assistant.
-- **Dashboard:** Medication timelines, caregiver mode, and drug interaction alerts based on your medical profile.
+| Service | Port | Responsibility |
+|---------|------|----------------|
+| `backend-api` | 8000 | Gateway, orchestration, safety checks |
+| `vision` | 8001 | Image preprocessing (OpenCV) + EasyOCR |
+| `extraction` | 8002 | spaCy NER, dosage normalizer, brand→generic mapping |
+| `rag` | 8003 | FAISS/Qdrant vector store, openFDA corpus retrieval |
+| `postgres` | 5432 | Audit logs, prescription history |
+| `redis` | 6379 | Rate limiting, job queue |
 
-## Medical Safety Disclaimer
-This system strictly avoids diagnosing diseases, predicting diseases, or changing prescribed dosages. It is a patient assistance tool. Always consult a healthcare professional.
+## Quick Start (100% Local Offline AI with Ollama)
+
+1. **Ensure Ollama models are pulled (one-time while online):**
+   ```bash
+   ollama pull gemma:7b
+   ollama pull qwen3.5:4b
+   ollama pull nomic-embed-text
+   ```
+
+2. **Start the local stack (RAG + Backend API + Next.js Frontend):**
+   ```bash
+   ./scripts/start_local.sh
+   ```
+   Open [http://localhost:3000/scan](http://localhost:3000/scan) to upload cancer/biopsy reports, lab panels, radiology reports, or handwritten prescriptions.
+
+3. **Optional Corpus Refresh (one-time while online):**
+   ```bash
+   .venv/bin/python3 scripts/fetch_medical_corpus.py --source all --nci-limit 0
+   .venv/bin/python3 scripts/ingest_medical_kb.py --direct --reset
+   ```
+
+## Quick Start (Docker)
+
+```bash
+# 1. Copy and fill in environment variables
+cp .env.example .env
+
+# 2. Start all services (connects to host Ollama)
+docker compose up --build
+
+# 3. Start the frontend
+cd frontend && npm install && npm run dev
+```
+
+## Configuration
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `USE_LEGACY_GEMINI` | `true` | Set `false` to enable the real pipeline |
+| `OCR_ENGINE` | `easyocr` | `easyocr` or `google` (requires GCP credentials) |
+| `VECTOR_STORE` | `faiss` | `faiss` (local) or `qdrant` (needs Qdrant container) |
+| `GEMINI_API_KEY` | — | Only needed when `USE_LEGACY_GEMINI=true` |
+| `SPACY_MODEL` | `en_core_web_sm` | Swap for `en_core_sci_sm` for better medical NER |
+
+## Implementation Plan
+
+See [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) for the full phased plan.
+
+## Medical Disclaimer
+
+> MediScript-AI is an informational tool **only**. It is not a substitute for professional medical advice, diagnosis, or treatment. Always consult a qualified healthcare provider before making any medical decisions. Prescription images may contain sensitive personal health information — handle with care and ensure compliance with applicable privacy laws (DPDP Act 2023 in India, HIPAA if deployed in the US).
+
+---
+
+*Demo repo: [pushpakmali-21/MediscriptAI](https://github.com/pushpakmali-21/MediscriptAI)*

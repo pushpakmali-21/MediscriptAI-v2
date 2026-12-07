@@ -4,6 +4,12 @@
 
 # Data Governance & PHI Protection (CRITICAL)
 # Raw unredacted patient data must NEVER be committed
+# Real prescription test images (never commit — consented, anonymized, local only)
+eval/fixtures/real/*
+!eval/fixtures/real/.gitkeep
+eval/fixtures/ocr_output/*
+!eval/fixtures/ocr_output/.gitkeep
+
 data/raw/*
 !data/raw/.gitkeep
 data/vector_store/*
@@ -32,7 +38,7 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
+/lib/
 lib64/
 parts/
 sdist/
