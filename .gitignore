@@ -6,6 +6,8 @@
 # Raw unredacted patient data must NEVER be committed
 data/raw/*
 !data/raw/.gitkeep
+data/vector_store/*
+!data/vector_store/.gitkeep
 
 # Environment variables and secrets
 .env

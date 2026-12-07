@@ -1,26 +1,59 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
-import { extractPrescription } from "@/lib/api";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  checkBackendHealth,
+  explainMedicalDocument,
+  type BackendHealthStatus,
+} from "@/lib/api";
 import { usePrescriptionStore } from "@/store/usePrescriptionStore";
 import { Button } from "@/components/ui/Button";
 
-const MAX_FILE_SIZE_MB = 10;
+const MAX_FILE_SIZE_MB = 15;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'application/pdf'];
+const ALLOWED_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+  "text/plain",
+];
+
+type DocMode = "auto" | "pathology_biopsy" | "lab_report" | "radiology" | "prescription";
+type InputMode = "file" | "text";
+
+const DOC_MODE_OPTIONS: Array<{ value: DocMode; label: string; hint: string }> = [
+  { value: "auto", label: "Auto-Detect", hint: "Reports & Prescriptions" },
+  { value: "pathology_biopsy", label: "Biopsy / Cancer", hint: "Pathology reports" },
+  { value: "lab_report", label: "Lab Results", hint: "Blood, CBC, PSA, HbA1c" },
+  { value: "radiology", label: "Scan / Imaging", hint: "CT, MRI, X-ray, USG" },
+  { value: "prescription", label: "Prescription", hint: "Handwritten or printed Rx" },
+];
 
 export default function ScanPage() {
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [pastedText, setPastedText] = useState("");
+  const [inputMode, setInputMode] = useState<InputMode>("file");
+  const [docMode, setDocMode] = useState<DocMode>("auto");
+  const [useVlm, setUseVlm] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingError, setProcessingError] = useState<string | null>(null);
+  const [health, setHealth] = useState<BackendHealthStatus | null>(null);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewTransferredRef = useRef(false);
   const router = useRouter();
-  const setExtraction = usePrescriptionStore((state) => state.setExtraction);
+  const setReportResult = usePrescriptionStore((state) => state.setReportResult);
+
+  useEffect(() => {
+    checkBackendHealth().then((info) => {
+      if (info) setHealth(info);
+    });
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -50,14 +83,20 @@ export default function ScanPage() {
 
   const validateAndSetFile = (selectedFile: File) => {
     setProcessingError(null);
+    const lowerName = selectedFile.name.toLowerCase();
+    const validExtension = /\.(jpg|jpeg|png|webp|pdf|txt|md)$/.test(lowerName);
 
-    if (!ALLOWED_TYPES.includes(selectedFile.type)) {
-      setProcessingError("Please upload a valid JPG, PNG, or PDF file.");
+    if (!ALLOWED_TYPES.includes(selectedFile.type) && !validExtension) {
+      setProcessingError(
+        "Please upload a valid JPG, PNG, PDF, or TXT medical document.",
+      );
       return;
     }
 
     if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
-      setProcessingError(`File is too large. Maximum size is ${MAX_FILE_SIZE_MB}MB.`);
+      setProcessingError(
+        `File is too large. Maximum size is ${MAX_FILE_SIZE_MB}MB.`,
+      );
       return;
     }
 
@@ -73,20 +112,35 @@ export default function ScanPage() {
   };
 
   const startAnalysis = async () => {
-    if (!file) return;
+    if (inputMode === "file" && !file) return;
+    if (inputMode === "text" && !pastedText.trim()) {
+      setProcessingError("Please paste medical report or prescription text first.");
+      return;
+    }
+
     setIsProcessing(true);
     setProcessingError(null);
 
     try {
-      const extraction = await extractPrescription(file);
+      const result = await explainMedicalDocument({
+        file: inputMode === "file" ? file : null,
+        reportText: inputMode === "text" ? pastedText : undefined,
+        docType: docMode,
+        useVlm,
+      });
+
       previewTransferredRef.current = true;
-      setExtraction(extraction, file, previewUrl);
+      setReportResult(
+        result,
+        inputMode === "file" ? file : null,
+        inputMode === "file" ? previewUrl : null,
+      );
       router.push(`/results/${crypto.randomUUID()}`);
     } catch (error) {
       setProcessingError(
         error instanceof Error
           ? error.message
-          : "Prescription extraction failed. Please try again or check your connection."
+          : "Local medical analysis failed. Ensure backend and Ollama are running.",
       );
     } finally {
       setIsProcessing(false);
@@ -95,161 +149,334 @@ export default function ScanPage() {
 
   return (
     <div className="flex-1 bg-paper">
-      <div className="container mx-auto px-4 py-12 max-w-3xl">
-        <div className="text-center mb-10">
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-ink mb-4">
-            Upload Prescription
+      <div className="container mx-auto px-4 py-10 max-w-3xl">
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-3 py-1 text-xs font-medium text-ink-light mb-4">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                health?.ollama?.available ? "bg-success" : "bg-ink-muted"
+              }`}
+              aria-hidden="true"
+            />
+            {health?.ollama?.available
+              ? `100% Local Offline AI Ready (${health.ollama.model} + ${health.ollama.vlm_model ?? "qwen3.5:4b"})`
+              : "100% Local Offline AI (Ollama Gemma + Medical RAG)"}
+          </div>
+
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-ink mb-3">
+            Upload Prescription or Medical Report
           </h1>
-          <p className="text-ink-light max-w-xl mx-auto">
-            Upload a clear photo or PDF of a handwritten or printed prescription. 
-            Our AI will extract medicines, dosages, and verify them against your profile.
+          <p className="text-ink-light max-w-xl mx-auto text-sm sm:text-base">
+            Upload a biopsy/cancer report, blood test, imaging scan, or handwritten
+            prescription. All processing runs locally on your machine using Ollama and
+            verified medical references.
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-border p-6 md:p-10 relative">
-          
-          {processingError && !file && (
-             <div className="mb-6 p-4 rounded-lg bg-signal-light border border-signal text-signal-dark text-sm" role="alert">
-               {processingError}
-             </div>
+        {/* Document Type Selector */}
+        <div className="mb-5 flex flex-wrap justify-center gap-2" role="group" aria-label="Document type">
+          {DOC_MODE_OPTIONS.map((opt) => {
+            const active = docMode === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setDocMode(opt.value)}
+                className={`rounded-lg border px-3 py-1.5 text-left transition-colors ${
+                  active
+                    ? "border-brand bg-brand-light text-brand-dark"
+                    : "border-border bg-white text-ink-light hover:border-brand/50"
+                }`}
+              >
+                <span className="block text-xs font-semibold">{opt.label}</span>
+                <span className="block text-[11px] opacity-80">{opt.hint}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="bg-white rounded-2xl shadow-sm border border-border p-6 md:p-8 relative">
+          {/* Input Mode Switch */}
+          <div className="mb-6 flex items-center justify-between flex-wrap gap-3 border-b border-border-light pb-4">
+            <div className="inline-flex rounded-lg bg-paper-warm p-1 border border-border-light">
+              <button
+                type="button"
+                onClick={() => {
+                  setInputMode("file");
+                  setProcessingError(null);
+                }}
+                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  inputMode === "file"
+                    ? "bg-white text-ink shadow-xs"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                Upload PDF / Image
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setInputMode("text");
+                  setProcessingError(null);
+                }}
+                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  inputMode === "text"
+                    ? "bg-white text-ink shadow-xs"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                Paste Report Text
+              </button>
+            </div>
+
+            <label className="flex items-center gap-2 text-xs text-ink-light cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={useVlm}
+                onChange={(e) => setUseVlm(e.target.checked)}
+                className="rounded border-border text-brand focus:ring-brand"
+              />
+              Use local Vision AI (qwen3.5:4b) for handwriting &amp; scans
+            </label>
+          </div>
+
+          {processingError && !file && inputMode === "file" && (
+            <div
+              className="mb-6 p-4 rounded-lg bg-signal-light border border-signal text-signal-dark text-sm"
+              role="alert"
+            >
+              {processingError}
+            </div>
           )}
 
-          <AnimatePresence mode="wait">
-            {!file ? (
-              <motion.div 
-                key="upload-zone"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className={`relative border-2 border-dashed rounded-xl p-12 flex flex-col items-center justify-center transition-colors ${
-                  isDragging ? 'border-brand bg-brand-light' : 'border-border bg-paper hover:bg-paper-warm cursor-pointer'
-                }`}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                onClick={() => fileInputRef.current?.click()}
-                role="button"
-                tabIndex={0}
-                aria-label="Drag and drop or click to upload file"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    fileInputRef.current?.click();
-                  }
-                }}
-              >
-                <div className="w-14 h-14 bg-brand-light text-brand rounded-full flex items-center justify-center mb-6">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                    <polyline points="17 8 12 3 7 8"></polyline>
-                    <line x1="12" y1="3" x2="12" y2="15"></line>
-                  </svg>
-                </div>
-                <h3 className="text-lg font-semibold text-ink mb-2">Drag & Drop your file here</h3>
-                <p className="text-ink-muted mb-6 text-center max-w-sm text-sm">
-                  Supports JPG, PNG, or PDF formats up to 10MB.
-                </p>
-                
-                <Button variant="secondary" onClick={(e) => {
-                  e.stopPropagation(); // prevent double click via parent
-                  fileInputRef.current?.click();
-                }}>
-                  Browse Files
-                </Button>
+          {inputMode === "text" ? (
+            <div className="space-y-4">
+              <label htmlFor="paste-report-textarea" className="block text-sm font-medium text-ink">
+                Paste biopsy, pathology, lab, or prescription text
+              </label>
+              <textarea
+                id="paste-report-textarea"
+                rows={9}
+                value={pastedText}
+                onChange={(e) => setPastedText(e.target.value)}
+                placeholder="Paste your medical report text here (e.g., Surgical Pathology Report, CBC results, MRI impression, or prescription notes)..."
+                className="w-full rounded-xl border border-border bg-paper p-4 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none font-mono"
+                disabled={isProcessing}
+              />
 
-                <input 
-                  type="file" 
-                  ref={fileInputRef} 
-                  className="hidden" 
-                  accept="image/jpeg, image/png, application/pdf"
-                  onChange={(e) => {
-                    if (e.target.files && e.target.files[0]) {
-                      validateAndSetFile(e.target.files[0]);
+              {processingError && (
+                <div
+                  className="p-4 rounded-lg bg-signal-light border border-signal text-signal-dark text-sm"
+                  role="alert"
+                >
+                  {processingError}
+                </div>
+              )}
+
+              {isProcessing ? (
+                <div className="py-4 flex flex-col items-center text-center">
+                  <div className="w-9 h-9 border-4 border-border border-t-brand rounded-full animate-spin mb-3" />
+                  <p className="text-sm font-semibold text-ink">
+                    Simplifying with local Gemma 7B &amp; medical glossary...
+                  </p>
+                </div>
+              ) : (
+                <Button
+                  onClick={startAnalysis}
+                  variant="primary"
+                  className="w-full"
+                  disabled={!pastedText.trim()}
+                >
+                  Explain Document Locally
+                </Button>
+              )}
+            </div>
+          ) : (
+            <AnimatePresence mode="wait">
+              {!file ? (
+                <motion.div
+                  key="upload-zone"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className={`relative border-2 border-dashed rounded-xl p-12 flex flex-col items-center justify-center transition-colors ${
+                    isDragging
+                      ? "border-brand bg-brand-light"
+                      : "border-border bg-paper hover:bg-paper-warm cursor-pointer"
+                  }`}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  onClick={() => fileInputRef.current?.click()}
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Drag and drop or click to upload file"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      fileInputRef.current?.click();
                     }
                   }}
-                  aria-hidden="true"
-                />
-              </motion.div>
-            ) : (
-              <motion.div 
-                key="preview-zone"
-                initial={{ opacity: 0, scale: 0.98 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="flex flex-col items-center"
-              >
-                <div className="relative w-full max-w-md aspect-[3/4] bg-paper-warm rounded-xl overflow-hidden border border-border mb-8 shadow-sm">
-                  {previewUrl && file.type.startsWith('image/') ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img src={previewUrl} alt="Prescription preview" className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-ink-muted bg-white">
-                      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mb-4">
-                        <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path>
-                        <polyline points="14 2 14 8 20 8"></polyline>
-                      </svg>
-                      <span className="font-medium text-ink px-4 text-center break-all">{file.name}</span>
-                      <span className="text-sm mt-1">{(file.size / 1024 / 1024).toFixed(2)} MB</span>
-                    </div>
-                  )}
-                  
-                  {!isProcessing && (
-                    <button 
-                      onClick={clearSelection}
-                      aria-label="Remove selected file"
-                      className="absolute top-4 right-4 p-2 bg-ink/70 hover:bg-ink text-white rounded-full backdrop-blur-md transition-colors"
+                >
+                  <div className="w-14 h-14 bg-brand-light text-brand rounded-full flex items-center justify-center mb-6">
+                    <svg
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
                     >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                      </svg>
-                    </button>
-                  )}
-                </div>
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="17 8 12 3 7 8" />
+                      <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                  </div>
+                  <h3 className="text-lg font-semibold text-ink mb-2">
+                    Drag &amp; Drop your medical document here
+                  </h3>
+                  <p className="text-ink-muted mb-6 text-center max-w-sm text-sm">
+                    Supports PDF reports, JPG/PNG photos of handwritten prescriptions, or
+                    TXT files up to {MAX_FILE_SIZE_MB}MB.
+                  </p>
 
-                {isProcessing ? (
-                  <div className="w-full max-w-md flex flex-col items-center text-center">
-                    <div className="w-10 h-10 border-4 border-border border-t-brand rounded-full animate-spin mb-4"></div>
-                    <h3 className="text-lg font-semibold text-ink mb-1">Analyzing Prescription</h3>
-                    <p className="text-ink-light text-sm animate-pulse">Running OCR and entity extraction...</p>
+                  <Button
+                    variant="secondary"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileInputRef.current?.click();
+                    }}
+                  >
+                    Browse Files
+                  </Button>
+
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    className="hidden"
+                    accept="image/jpeg,image/png,image/webp,application/pdf,text/plain,.txt,.md"
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files[0]) {
+                        validateAndSetFile(e.target.files[0]);
+                      }
+                    }}
+                    aria-hidden="true"
+                  />
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="preview-zone"
+                  initial={{ opacity: 0, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="flex flex-col items-center"
+                >
+                  <div className="relative w-full max-w-md aspect-[3/4] bg-paper-warm rounded-xl overflow-hidden border border-border mb-6 shadow-sm">
+                    {previewUrl && file.type.startsWith("image/") ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={previewUrl}
+                        alt="Document preview"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center text-ink-muted bg-white p-6">
+                        <svg
+                          width="48"
+                          height="48"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="mb-4"
+                        >
+                          <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                          <polyline points="14 2 14 8 20 8" />
+                        </svg>
+                        <span className="font-medium text-ink px-4 text-center break-all">
+                          {file.name}
+                        </span>
+                        <span className="text-sm mt-1">
+                          {(file.size / 1024 / 1024).toFixed(2)} MB
+                        </span>
+                      </div>
+                    )}
+
+                    {!isProcessing && (
+                      <button
+                        onClick={clearSelection}
+                        aria-label="Remove selected file"
+                        className="absolute top-4 right-4 p-2 bg-ink/70 hover:bg-ink text-white rounded-full backdrop-blur-md transition-colors"
+                      >
+                        <svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <line x1="18" y1="6" x2="6" y2="18" />
+                          <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                      </button>
+                    )}
                   </div>
-                ) : (
-                  <>
-                  {processingError && (
-                    <div className="mb-6 w-full max-w-md p-4 rounded-lg bg-signal-light border border-signal text-signal-dark text-sm flex gap-2 text-left" role="alert">
-                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 mt-0.5">
-                         <circle cx="12" cy="12" r="10"></circle>
-                         <line x1="12" y1="8" x2="12" y2="12"></line>
-                         <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                       </svg>
-                      <span>{processingError}</span>
+
+                  {isProcessing ? (
+                    <div className="w-full max-w-md flex flex-col items-center text-center">
+                      <div className="w-10 h-10 border-4 border-border border-t-brand rounded-full animate-spin mb-4" />
+                      <h3 className="text-lg font-semibold text-ink mb-1">
+                        Analyzing Document Locally
+                      </h3>
+                      <p className="text-ink-light text-sm animate-pulse">
+                        Extracting text, retrieving medical definitions, and generating
+                        plain-English explanation with Gemma 7B...
+                      </p>
                     </div>
+                  ) : (
+                    <>
+                      {processingError && (
+                        <div
+                          className="mb-6 w-full max-w-md p-4 rounded-lg bg-signal-light border border-signal text-signal-dark text-sm flex gap-2 text-left"
+                          role="alert"
+                        >
+                          <span>{processingError}</span>
+                        </div>
+                      )}
+                      <div className="flex gap-4 w-full max-w-md">
+                        <Button
+                          onClick={clearSelection}
+                          variant="ghost"
+                          className="flex-1"
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          onClick={startAnalysis}
+                          variant="primary"
+                          className="flex-1"
+                        >
+                          Begin Local Analysis
+                        </Button>
+                      </div>
+                    </>
                   )}
-                  <div className="flex gap-4 w-full max-w-md">
-                    <Button 
-                      onClick={clearSelection}
-                      variant="ghost"
-                      className="flex-1"
-                    >
-                      Cancel
-                    </Button>
-                    <Button 
-                      onClick={startAnalysis}
-                      variant="primary"
-                      className="flex-1"
-                    >
-                      Begin Analysis
-                    </Button>
-                  </div>
-                  </>
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          )}
         </div>
 
         <div className="mt-6 text-sm text-ink-muted text-center max-w-xl mx-auto">
           <p>
-            <strong>Privacy Note:</strong> Your prescriptions are processed securely and are not used to train AI models. 
-            All data is processed strictly in accordance with our Privacy Policy.
+            <strong>100% Offline Privacy:</strong> Your medical reports and
+            prescriptions stay entirely on your local device. Nothing is sent to
+            external cloud LLM APIs.
           </p>
         </div>
       </div>

@@ -1,0 +1,2913 @@
+[
+  {
+    "id": "brand_map:aceclofenac",
+    "term": "Aceclofenac (Regional Brands)",
+    "aliases": [
+      "aceclofenac",
+      "hifenac",
+      "zerodol"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Aceclofenac: Active generic medication sold under regional brand names including Hifenac, Zerodol.",
+    "metadata": {
+      "generic_name": "aceclofenac",
+      "brand_names": [
+        "hifenac",
+        "zerodol"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:aceclofenac-and-serratiopeptidase-and-paracetamol",
+    "term": "Aceclofenac and Serratiopeptidase and Paracetamol (Regional Brands)",
+    "aliases": [
+      "aceclofenac and serratiopeptidase and paracetamol",
+      "zerodol-sp"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Aceclofenac and Serratiopeptidase and Paracetamol: Active generic medication sold under regional brand names including Zerodol-SP.",
+    "metadata": {
+      "generic_name": "aceclofenac and serratiopeptidase and paracetamol",
+      "brand_names": [
+        "zerodol-sp"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:alprazolam",
+    "term": "Alprazolam (Regional Brands)",
+    "aliases": [
+      "alprazolam",
+      "restyl"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Alprazolam: Active generic medication sold under regional brand names including Restyl.",
+    "metadata": {
+      "generic_name": "alprazolam",
+      "brand_names": [
+        "restyl"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:aluminium-hydroxide-and-magnesium-hydroxide",
+    "term": "Aluminium Hydroxide and Magnesium Hydroxide (Regional Brands)",
+    "aliases": [
+      "aluminium hydroxide and magnesium hydroxide",
+      "gelusil"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Aluminium Hydroxide and Magnesium Hydroxide: Active generic medication sold under regional brand names including Gelusil.",
+    "metadata": {
+      "generic_name": "aluminium hydroxide and magnesium hydroxide",
+      "brand_names": [
+        "gelusil"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:amlodipine",
+    "term": "Amlodipine (Regional Brands)",
+    "aliases": [
+      "amlodipine",
+      "amlong",
+      "amlovas",
+      "norvasc",
+      "stamlo"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Amlodipine: Active generic medication sold under regional brand names including Amlong, Amlovas, Norvasc, Stamlo.",
+    "metadata": {
+      "generic_name": "amlodipine",
+      "brand_names": [
+        "amlong",
+        "amlovas",
+        "norvasc",
+        "stamlo"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:amoxicillin",
+    "term": "Amoxicillin (Regional Brands)",
+    "aliases": [
+      "amoxicillin",
+      "almox",
+      "mox",
+      "novamox"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Amoxicillin: Active generic medication sold under regional brand names including Almox, Mox, Novamox.",
+    "metadata": {
+      "generic_name": "amoxicillin",
+      "brand_names": [
+        "almox",
+        "mox",
+        "novamox"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:amoxicillin-and-clavulanate-potassium",
+    "term": "Amoxicillin and Clavulanate Potassium (Regional Brands)",
+    "aliases": [
+      "amoxicillin and clavulanate potassium",
+      "augmentin",
+      "clavam",
+      "moxikind-cv"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Amoxicillin and Clavulanate Potassium: Active generic medication sold under regional brand names including Augmentin, Clavam, Moxikind-CV.",
+    "metadata": {
+      "generic_name": "amoxicillin and clavulanate potassium",
+      "brand_names": [
+        "augmentin",
+        "clavam",
+        "moxikind-cv"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:anastrozole",
+    "term": "Anastrozole (Regional Brands)",
+    "aliases": [
+      "anastrozole",
+      "anabrez",
+      "arimidex"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Anastrozole: Active generic medication sold under regional brand names including Anabrez, Arimidex.",
+    "metadata": {
+      "generic_name": "anastrozole",
+      "brand_names": [
+        "anabrez",
+        "arimidex"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:aprepitant",
+    "term": "Aprepitant (Regional Brands)",
+    "aliases": [
+      "aprepitant",
+      "aprecap",
+      "emend"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Aprepitant: Active generic medication sold under regional brand names including Aprecap, Emend.",
+    "metadata": {
+      "generic_name": "aprepitant",
+      "brand_names": [
+        "aprecap",
+        "emend"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:ascorbic-acid",
+    "term": "Ascorbic Acid (Regional Brands)",
+    "aliases": [
+      "ascorbic acid",
+      "limcee"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Ascorbic Acid: Active generic medication sold under regional brand names including Limcee.",
+    "metadata": {
+      "generic_name": "ascorbic acid",
+      "brand_names": [
+        "limcee"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:aspirin",
+    "term": "Aspirin (Regional Brands)",
+    "aliases": [
+      "aspirin",
+      "disprin",
+      "ecosprin",
+      "loprin"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Aspirin: Active generic medication sold under regional brand names including Disprin, Ecosprin, Loprin.",
+    "metadata": {
+      "generic_name": "aspirin",
+      "brand_names": [
+        "disprin",
+        "ecosprin",
+        "loprin"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:atorvastatin",
+    "term": "Atorvastatin (Regional Brands)",
+    "aliases": [
+      "atorvastatin",
+      "atorva",
+      "lipitor",
+      "storvas",
+      "tonact"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Atorvastatin: Active generic medication sold under regional brand names including Atorva, Lipitor, Storvas, Tonact.",
+    "metadata": {
+      "generic_name": "atorvastatin",
+      "brand_names": [
+        "atorva",
+        "lipitor",
+        "storvas",
+        "tonact"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:azithromycin",
+    "term": "Azithromycin (Regional Brands)",
+    "aliases": [
+      "azithromycin",
+      "azax",
+      "azee",
+      "azithral",
+      "zithromax"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Azithromycin: Active generic medication sold under regional brand names including Azax, Azee, Azithral, Zithromax.",
+    "metadata": {
+      "generic_name": "azithromycin",
+      "brand_names": [
+        "azax",
+        "azee",
+        "azithral",
+        "zithromax"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:bisoprolol",
+    "term": "Bisoprolol (Regional Brands)",
+    "aliases": [
+      "bisoprolol",
+      "concor"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Bisoprolol: Active generic medication sold under regional brand names including Concor.",
+    "metadata": {
+      "generic_name": "bisoprolol",
+      "brand_names": [
+        "concor"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:bortezomib",
+    "term": "Bortezomib (Regional Brands)",
+    "aliases": [
+      "bortezomib",
+      "bortecad"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Bortezomib: Active generic medication sold under regional brand names including Bortecad.",
+    "metadata": {
+      "generic_name": "bortezomib",
+      "brand_names": [
+        "bortecad"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:budesonide",
+    "term": "Budesonide (Regional Brands)",
+    "aliases": [
+      "budesonide",
+      "budecort"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Budesonide: Active generic medication sold under regional brand names including Budecort.",
+    "metadata": {
+      "generic_name": "budesonide",
+      "brand_names": [
+        "budecort"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:budesonide-and-formoterol",
+    "term": "Budesonide and Formoterol (Regional Brands)",
+    "aliases": [
+      "budesonide and formoterol",
+      "foracort"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Budesonide and Formoterol: Active generic medication sold under regional brand names including Foracort.",
+    "metadata": {
+      "generic_name": "budesonide and formoterol",
+      "brand_names": [
+        "foracort"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:calcitriol-and-calcium-and-zinc",
+    "term": "Calcitriol and Calcium and Zinc (Regional Brands)",
+    "aliases": [
+      "calcitriol and calcium and zinc",
+      "gemcal"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Calcitriol and Calcium and Zinc: Active generic medication sold under regional brand names including Gemcal.",
+    "metadata": {
+      "generic_name": "calcitriol and calcium and zinc",
+      "brand_names": [
+        "gemcal"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:calcium-carbonate-and-vitamin-d3",
+    "term": "Calcium Carbonate and Vitamin D3 (Regional Brands)",
+    "aliases": [
+      "calcium carbonate and vitamin d3",
+      "shelcal"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Calcium Carbonate and Vitamin D3: Active generic medication sold under regional brand names including Shelcal.",
+    "metadata": {
+      "generic_name": "calcium carbonate and vitamin d3",
+      "brand_names": [
+        "shelcal"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:calcium-and-vitamin-d3-and-minerals",
+    "term": "Calcium and Vitamin D3 and Minerals (Regional Brands)",
+    "aliases": [
+      "calcium and vitamin d3 and minerals",
+      "calcimax"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Calcium and Vitamin D3 and Minerals: Active generic medication sold under regional brand names including Calcimax.",
+    "metadata": {
+      "generic_name": "calcium and vitamin d3 and minerals",
+      "brand_names": [
+        "calcimax"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:capecitabine",
+    "term": "Capecitabine (Regional Brands)",
+    "aliases": [
+      "capecitabine",
+      "capegard",
+      "xeloda"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Capecitabine: Active generic medication sold under regional brand names including Capegard, Xeloda.",
+    "metadata": {
+      "generic_name": "capecitabine",
+      "brand_names": [
+        "capegard",
+        "xeloda"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:carbamazepine",
+    "term": "Carbamazepine (Regional Brands)",
+    "aliases": [
+      "carbamazepine",
+      "tegretol"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Carbamazepine: Active generic medication sold under regional brand names including Tegretol.",
+    "metadata": {
+      "generic_name": "carbamazepine",
+      "brand_names": [
+        "tegretol"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:carbimazole",
+    "term": "Carbimazole (Regional Brands)",
+    "aliases": [
+      "carbimazole",
+      "neomercazole"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Carbimazole: Active generic medication sold under regional brand names including Neomercazole.",
+    "metadata": {
+      "generic_name": "carbimazole",
+      "brand_names": [
+        "neomercazole"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:cefixime",
+    "term": "Cefixime (Regional Brands)",
+    "aliases": [
+      "cefixime",
+      "mahacef",
+      "taxim-o",
+      "zifi"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Cefixime: Active generic medication sold under regional brand names including Mahacef, Taxim-O, Zifi.",
+    "metadata": {
+      "generic_name": "cefixime",
+      "brand_names": [
+        "mahacef",
+        "taxim-o",
+        "zifi"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:ceftriaxone",
+    "term": "Ceftriaxone (Regional Brands)",
+    "aliases": [
+      "ceftriaxone",
+      "monocef"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Ceftriaxone: Active generic medication sold under regional brand names including Monocef.",
+    "metadata": {
+      "generic_name": "ceftriaxone",
+      "brand_names": [
+        "monocef"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:cefuroxime",
+    "term": "Cefuroxime (Regional Brands)",
+    "aliases": [
+      "cefuroxime",
+      "ceftum",
+      "zocef"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Cefuroxime: Active generic medication sold under regional brand names including Ceftum, Zocef.",
+    "metadata": {
+      "generic_name": "cefuroxime",
+      "brand_names": [
+        "ceftum",
+        "zocef"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:cephalexin",
+    "term": "Cephalexin (Regional Brands)",
+    "aliases": [
+      "cephalexin",
+      "phexin",
+      "sporidex"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Cephalexin: Active generic medication sold under regional brand names including Phexin, Sporidex.",
+    "metadata": {
+      "generic_name": "cephalexin",
+      "brand_names": [
+        "phexin",
+        "sporidex"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:cetirizine",
+    "term": "Cetirizine (Regional Brands)",
+    "aliases": [
+      "cetirizine",
+      "cetzine",
+      "okacet",
+      "zyrtec"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Cetirizine: Active generic medication sold under regional brand names including Cetzine, Okacet, Zyrtec.",
+    "metadata": {
+      "generic_name": "cetirizine",
+      "brand_names": [
+        "cetzine",
+        "okacet",
+        "zyrtec"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:cholecalciferol",
+    "term": "Cholecalciferol (Regional Brands)",
+    "aliases": [
+      "cholecalciferol",
+      "uprise-d3"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Cholecalciferol: Active generic medication sold under regional brand names including Uprise-D3.",
+    "metadata": {
+      "generic_name": "cholecalciferol",
+      "brand_names": [
+        "uprise-d3"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:ciprofloxacin",
+    "term": "Ciprofloxacin (Regional Brands)",
+    "aliases": [
+      "ciprofloxacin",
+      "cifran",
+      "ciplox"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Ciprofloxacin: Active generic medication sold under regional brand names including Cifran, Ciplox.",
+    "metadata": {
+      "generic_name": "ciprofloxacin",
+      "brand_names": [
+        "cifran",
+        "ciplox"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:clindamycin",
+    "term": "Clindamycin (Regional Brands)",
+    "aliases": [
+      "clindamycin",
+      "dalacin c"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Clindamycin: Active generic medication sold under regional brand names including Dalacin C.",
+    "metadata": {
+      "generic_name": "clindamycin",
+      "brand_names": [
+        "dalacin c"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:clonazepam",
+    "term": "Clonazepam (Regional Brands)",
+    "aliases": [
+      "clonazepam",
+      "lonazep",
+      "zapiz"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Clonazepam: Active generic medication sold under regional brand names including Lonazep, Zapiz.",
+    "metadata": {
+      "generic_name": "clonazepam",
+      "brand_names": [
+        "lonazep",
+        "zapiz"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:clonidine",
+    "term": "Clonidine (Regional Brands)",
+    "aliases": [
+      "clonidine",
+      "arkamin"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Clonidine: Active generic medication sold under regional brand names including Arkamin.",
+    "metadata": {
+      "generic_name": "clonidine",
+      "brand_names": [
+        "arkamin"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:clopidogrel",
+    "term": "Clopidogrel (Regional Brands)",
+    "aliases": [
+      "clopidogrel",
+      "clopivas",
+      "deplatt",
+      "plavix"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Clopidogrel: Active generic medication sold under regional brand names including Clopivas, Deplatt, Plavix.",
+    "metadata": {
+      "generic_name": "clopidogrel",
+      "brand_names": [
+        "clopivas",
+        "deplatt",
+        "plavix"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:cyclophosphamide",
+    "term": "Cyclophosphamide (Regional Brands)",
+    "aliases": [
+      "cyclophosphamide",
+      "endoxan"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Cyclophosphamide: Active generic medication sold under regional brand names including Endoxan.",
+    "metadata": {
+      "generic_name": "cyclophosphamide",
+      "brand_names": [
+        "endoxan"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:dapagliflozin",
+    "term": "Dapagliflozin (Regional Brands)",
+    "aliases": [
+      "dapagliflozin",
+      "forxiga",
+      "udapa"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Dapagliflozin: Active generic medication sold under regional brand names including Forxiga, Udapa.",
+    "metadata": {
+      "generic_name": "dapagliflozin",
+      "brand_names": [
+        "forxiga",
+        "udapa"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:deflazacort",
+    "term": "Deflazacort (Regional Brands)",
+    "aliases": [
+      "deflazacort",
+      "defcort"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Deflazacort: Active generic medication sold under regional brand names including Defcort.",
+    "metadata": {
+      "generic_name": "deflazacort",
+      "brand_names": [
+        "defcort"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:dexamethasone",
+    "term": "Dexamethasone (Regional Brands)",
+    "aliases": [
+      "dexamethasone",
+      "dexona"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Dexamethasone: Active generic medication sold under regional brand names including Dexona.",
+    "metadata": {
+      "generic_name": "dexamethasone",
+      "brand_names": [
+        "dexona"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:dextromethorphan-and-chlorpheniramine",
+    "term": "Dextromethorphan and Chlorpheniramine (Regional Brands)",
+    "aliases": [
+      "dextromethorphan and chlorpheniramine",
+      "grilinctus"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Dextromethorphan and Chlorpheniramine: Active generic medication sold under regional brand names including Grilinctus.",
+    "metadata": {
+      "generic_name": "dextromethorphan and chlorpheniramine",
+      "brand_names": [
+        "grilinctus"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:diclofenac",
+    "term": "Diclofenac (Regional Brands)",
+    "aliases": [
+      "diclofenac",
+      "voltaren",
+      "voveran"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Diclofenac: Active generic medication sold under regional brand names including Voltaren, Voveran.",
+    "metadata": {
+      "generic_name": "diclofenac",
+      "brand_names": [
+        "voltaren",
+        "voveran"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:digoxin",
+    "term": "Digoxin (Regional Brands)",
+    "aliases": [
+      "digoxin",
+      "lanoxin"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Digoxin: Active generic medication sold under regional brand names including Lanoxin.",
+    "metadata": {
+      "generic_name": "digoxin",
+      "brand_names": [
+        "lanoxin"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:diphenhydramine",
+    "term": "Diphenhydramine (Regional Brands)",
+    "aliases": [
+      "diphenhydramine",
+      "benadryl"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Diphenhydramine: Active generic medication sold under regional brand names including Benadryl.",
+    "metadata": {
+      "generic_name": "diphenhydramine",
+      "brand_names": [
+        "benadryl"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:domperidone",
+    "term": "Domperidone (Regional Brands)",
+    "aliases": [
+      "domperidone",
+      "domstal"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Domperidone: Active generic medication sold under regional brand names including Domstal.",
+    "metadata": {
+      "generic_name": "domperidone",
+      "brand_names": [
+        "domstal"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:doxycycline",
+    "term": "Doxycycline (Regional Brands)",
+    "aliases": [
+      "doxycycline",
+      "doxt-sl",
+      "doxy-1"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Doxycycline: Active generic medication sold under regional brand names including Doxt-SL, Doxy-1.",
+    "metadata": {
+      "generic_name": "doxycycline",
+      "brand_names": [
+        "doxt-sl",
+        "doxy-1"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:dutasteride",
+    "term": "Dutasteride (Regional Brands)",
+    "aliases": [
+      "dutasteride",
+      "dutas"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Dutasteride: Active generic medication sold under regional brand names including Dutas.",
+    "metadata": {
+      "generic_name": "dutasteride",
+      "brand_names": [
+        "dutas"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:empagliflozin",
+    "term": "Empagliflozin (Regional Brands)",
+    "aliases": [
+      "empagliflozin",
+      "jardiance"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Empagliflozin: Active generic medication sold under regional brand names including Jardiance.",
+    "metadata": {
+      "generic_name": "empagliflozin",
+      "brand_names": [
+        "jardiance"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:erlotinib",
+    "term": "Erlotinib (Regional Brands)",
+    "aliases": [
+      "erlotinib",
+      "erlocip",
+      "tarceva"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Erlotinib: Active generic medication sold under regional brand names including Erlocip, Tarceva.",
+    "metadata": {
+      "generic_name": "erlotinib",
+      "brand_names": [
+        "erlocip",
+        "tarceva"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:escitalopram",
+    "term": "Escitalopram (Regional Brands)",
+    "aliases": [
+      "escitalopram",
+      "cipralex",
+      "nexito"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Escitalopram: Active generic medication sold under regional brand names including Cipralex, Nexito.",
+    "metadata": {
+      "generic_name": "escitalopram",
+      "brand_names": [
+        "cipralex",
+        "nexito"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:esomeprazole",
+    "term": "Esomeprazole (Regional Brands)",
+    "aliases": [
+      "esomeprazole",
+      "nexpro",
+      "sompraz"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Esomeprazole: Active generic medication sold under regional brand names including Nexpro, Sompraz.",
+    "metadata": {
+      "generic_name": "esomeprazole",
+      "brand_names": [
+        "nexpro",
+        "sompraz"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:etofylline-and-theophylline",
+    "term": "Etofylline and Theophylline (Regional Brands)",
+    "aliases": [
+      "etofylline and theophylline",
+      "deriphyllin"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Etofylline and Theophylline: Active generic medication sold under regional brand names including Deriphyllin.",
+    "metadata": {
+      "generic_name": "etofylline and theophylline",
+      "brand_names": [
+        "deriphyllin"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:etoricoxib",
+    "term": "Etoricoxib (Regional Brands)",
+    "aliases": [
+      "etoricoxib",
+      "etoshine",
+      "nucoxia"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Etoricoxib: Active generic medication sold under regional brand names including Etoshine, Nucoxia.",
+    "metadata": {
+      "generic_name": "etoricoxib",
+      "brand_names": [
+        "etoshine",
+        "nucoxia"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:ferric-ammonium-citrate-and-cyanocobalamin-and-folic-acid",
+    "term": "Ferric Ammonium Citrate and Cyanocobalamin and Folic Acid (Regional Brands)",
+    "aliases": [
+      "ferric ammonium citrate and cyanocobalamin and folic acid",
+      "dexorange"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Ferric Ammonium Citrate and Cyanocobalamin and Folic Acid: Active generic medication sold under regional brand names including Dexorange.",
+    "metadata": {
+      "generic_name": "ferric ammonium citrate and cyanocobalamin and folic acid",
+      "brand_names": [
+        "dexorange"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:ferrous-ascorbate-and-folic-acid",
+    "term": "Ferrous Ascorbate and Folic Acid (Regional Brands)",
+    "aliases": [
+      "ferrous ascorbate and folic acid",
+      "orofer xt"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Ferrous Ascorbate and Folic Acid: Active generic medication sold under regional brand names including Orofer XT.",
+    "metadata": {
+      "generic_name": "ferrous ascorbate and folic acid",
+      "brand_names": [
+        "orofer xt"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:fexofenadine",
+    "term": "Fexofenadine (Regional Brands)",
+    "aliases": [
+      "fexofenadine",
+      "allegra"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Fexofenadine: Active generic medication sold under regional brand names including Allegra.",
+    "metadata": {
+      "generic_name": "fexofenadine",
+      "brand_names": [
+        "allegra"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:filgrastim",
+    "term": "Filgrastim (Regional Brands)",
+    "aliases": [
+      "filgrastim",
+      "grafeel",
+      "neupogen"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Filgrastim: Active generic medication sold under regional brand names including Grafeel, Neupogen.",
+    "metadata": {
+      "generic_name": "filgrastim",
+      "brand_names": [
+        "grafeel",
+        "neupogen"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:finasteride",
+    "term": "Finasteride (Regional Brands)",
+    "aliases": [
+      "finasteride",
+      "finax",
+      "proscar"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Finasteride: Active generic medication sold under regional brand names including Finax, Proscar.",
+    "metadata": {
+      "generic_name": "finasteride",
+      "brand_names": [
+        "finax",
+        "proscar"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:fluticasone-and-salmeterol",
+    "term": "Fluticasone and Salmeterol (Regional Brands)",
+    "aliases": [
+      "fluticasone and salmeterol",
+      "seroflo"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Fluticasone and Salmeterol: Active generic medication sold under regional brand names including Seroflo.",
+    "metadata": {
+      "generic_name": "fluticasone and salmeterol",
+      "brand_names": [
+        "seroflo"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:folic-acid",
+    "term": "Folic Acid (Regional Brands)",
+    "aliases": [
+      "folic acid",
+      "folvite"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Folic Acid: Active generic medication sold under regional brand names including Folvite.",
+    "metadata": {
+      "generic_name": "folic acid",
+      "brand_names": [
+        "folvite"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:furosemide",
+    "term": "Furosemide (Regional Brands)",
+    "aliases": [
+      "furosemide",
+      "lasix"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Furosemide: Active generic medication sold under regional brand names including Lasix.",
+    "metadata": {
+      "generic_name": "furosemide",
+      "brand_names": [
+        "lasix"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:gabapentin",
+    "term": "Gabapentin (Regional Brands)",
+    "aliases": [
+      "gabapentin",
+      "gabapin"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Gabapentin: Active generic medication sold under regional brand names including Gabapin.",
+    "metadata": {
+      "generic_name": "gabapentin",
+      "brand_names": [
+        "gabapin"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:gefitinib",
+    "term": "Gefitinib (Regional Brands)",
+    "aliases": [
+      "gefitinib",
+      "geftinat"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Gefitinib: Active generic medication sold under regional brand names including Geftinat.",
+    "metadata": {
+      "generic_name": "gefitinib",
+      "brand_names": [
+        "geftinat"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:gliclazide",
+    "term": "Gliclazide (Regional Brands)",
+    "aliases": [
+      "gliclazide",
+      "glizid"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Gliclazide: Active generic medication sold under regional brand names including Glizid.",
+    "metadata": {
+      "generic_name": "gliclazide",
+      "brand_names": [
+        "glizid"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:glimepiride",
+    "term": "Glimepiride (Regional Brands)",
+    "aliases": [
+      "glimepiride",
+      "amaryl",
+      "glimestar"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Glimepiride: Active generic medication sold under regional brand names including Amaryl, Glimestar.",
+    "metadata": {
+      "generic_name": "glimepiride",
+      "brand_names": [
+        "amaryl",
+        "glimestar"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:ibuprofen",
+    "term": "Ibuprofen (Regional Brands)",
+    "aliases": [
+      "ibuprofen",
+      "brufen",
+      "ibugesic"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Ibuprofen: Active generic medication sold under regional brand names including Brufen, Ibugesic.",
+    "metadata": {
+      "generic_name": "ibuprofen",
+      "brand_names": [
+        "brufen",
+        "ibugesic"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:ibuprofen-and-paracetamol",
+    "term": "Ibuprofen and Paracetamol (Regional Brands)",
+    "aliases": [
+      "ibuprofen and paracetamol",
+      "combiflam",
+      "flexon"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Ibuprofen and Paracetamol: Active generic medication sold under regional brand names including Combiflam, Flexon.",
+    "metadata": {
+      "generic_name": "ibuprofen and paracetamol",
+      "brand_names": [
+        "combiflam",
+        "flexon"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:imatinib",
+    "term": "Imatinib (Regional Brands)",
+    "aliases": [
+      "imatinib",
+      "glivec",
+      "imatib"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Imatinib: Active generic medication sold under regional brand names including Glivec, Imatib.",
+    "metadata": {
+      "generic_name": "imatinib",
+      "brand_names": [
+        "glivec",
+        "imatib"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:ipratropium-and-levosalbutamol",
+    "term": "Ipratropium and Levosalbutamol (Regional Brands)",
+    "aliases": [
+      "ipratropium and levosalbutamol",
+      "duolin"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Ipratropium and Levosalbutamol: Active generic medication sold under regional brand names including Duolin.",
+    "metadata": {
+      "generic_name": "ipratropium and levosalbutamol",
+      "brand_names": [
+        "duolin"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:iron-and-folic-acid-and-vitamin-b12",
+    "term": "Iron and Folic Acid and Vitamin B12 (Regional Brands)",
+    "aliases": [
+      "iron and folic acid and vitamin b12",
+      "autrin"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Iron and Folic Acid and Vitamin B12: Active generic medication sold under regional brand names including Autrin.",
+    "metadata": {
+      "generic_name": "iron and folic acid and vitamin b12",
+      "brand_names": [
+        "autrin"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:isosorbide-dinitrate",
+    "term": "Isosorbide Dinitrate (Regional Brands)",
+    "aliases": [
+      "isosorbide dinitrate",
+      "sorbitrate"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Isosorbide Dinitrate: Active generic medication sold under regional brand names including Sorbitrate.",
+    "metadata": {
+      "generic_name": "isosorbide dinitrate",
+      "brand_names": [
+        "sorbitrate"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:lactulose",
+    "term": "Lactulose (Regional Brands)",
+    "aliases": [
+      "lactulose",
+      "duphalac",
+      "looz"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Lactulose: Active generic medication sold under regional brand names including Duphalac, Looz.",
+    "metadata": {
+      "generic_name": "lactulose",
+      "brand_names": [
+        "duphalac",
+        "looz"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:lenalidomide",
+    "term": "Lenalidomide (Regional Brands)",
+    "aliases": [
+      "lenalidomide",
+      "lenalid"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Lenalidomide: Active generic medication sold under regional brand names including Lenalid.",
+    "metadata": {
+      "generic_name": "lenalidomide",
+      "brand_names": [
+        "lenalid"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:letrozole",
+    "term": "Letrozole (Regional Brands)",
+    "aliases": [
+      "letrozole",
+      "femara",
+      "letroz"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Letrozole: Active generic medication sold under regional brand names including Femara, Letroz.",
+    "metadata": {
+      "generic_name": "letrozole",
+      "brand_names": [
+        "femara",
+        "letroz"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:levetiracetam",
+    "term": "Levetiracetam (Regional Brands)",
+    "aliases": [
+      "levetiracetam",
+      "keppra",
+      "levipil"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Levetiracetam: Active generic medication sold under regional brand names including Keppra, Levipil.",
+    "metadata": {
+      "generic_name": "levetiracetam",
+      "brand_names": [
+        "keppra",
+        "levipil"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:levocetirizine",
+    "term": "Levocetirizine (Regional Brands)",
+    "aliases": [
+      "levocetirizine",
+      "1-al",
+      "levocet"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Levocetirizine: Active generic medication sold under regional brand names including 1-AL, Levocet.",
+    "metadata": {
+      "generic_name": "levocetirizine",
+      "brand_names": [
+        "1-al",
+        "levocet"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:levofloxacin",
+    "term": "Levofloxacin (Regional Brands)",
+    "aliases": [
+      "levofloxacin",
+      "levoflox",
+      "lquin"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Levofloxacin: Active generic medication sold under regional brand names including Levoflox, Lquin.",
+    "metadata": {
+      "generic_name": "levofloxacin",
+      "brand_names": [
+        "levoflox",
+        "lquin"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:levothyroxine",
+    "term": "Levothyroxine (Regional Brands)",
+    "aliases": [
+      "levothyroxine",
+      "eltroxin",
+      "thyronorm",
+      "thyrox"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Levothyroxine: Active generic medication sold under regional brand names including Eltroxin, Thyronorm, Thyrox.",
+    "metadata": {
+      "generic_name": "levothyroxine",
+      "brand_names": [
+        "eltroxin",
+        "thyronorm",
+        "thyrox"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:linagliptin",
+    "term": "Linagliptin (Regional Brands)",
+    "aliases": [
+      "linagliptin",
+      "trajenta"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Linagliptin: Active generic medication sold under regional brand names including Trajenta.",
+    "metadata": {
+      "generic_name": "linagliptin",
+      "brand_names": [
+        "trajenta"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:linezolid",
+    "term": "Linezolid (Regional Brands)",
+    "aliases": [
+      "linezolid",
+      "linospan",
+      "lizolid"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Linezolid: Active generic medication sold under regional brand names including Linospan, Lizolid.",
+    "metadata": {
+      "generic_name": "linezolid",
+      "brand_names": [
+        "linospan",
+        "lizolid"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:liquid-paraffin-and-milk-of-magnesia",
+    "term": "Liquid Paraffin and Milk of Magnesia (Regional Brands)",
+    "aliases": [
+      "liquid paraffin and milk of magnesia",
+      "cremaffin"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Liquid Paraffin and Milk of Magnesia: Active generic medication sold under regional brand names including Cremaffin.",
+    "metadata": {
+      "generic_name": "liquid paraffin and milk of magnesia",
+      "brand_names": [
+        "cremaffin"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:losartan",
+    "term": "Losartan (Regional Brands)",
+    "aliases": [
+      "losartan",
+      "losar",
+      "repace"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Losartan: Active generic medication sold under regional brand names including Losar, Repace.",
+    "metadata": {
+      "generic_name": "losartan",
+      "brand_names": [
+        "losar",
+        "repace"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:magnesium-hydroxide-and-simethicone",
+    "term": "Magnesium Hydroxide and Simethicone (Regional Brands)",
+    "aliases": [
+      "magnesium hydroxide and simethicone",
+      "digene"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Magnesium Hydroxide and Simethicone: Active generic medication sold under regional brand names including Digene.",
+    "metadata": {
+      "generic_name": "magnesium hydroxide and simethicone",
+      "brand_names": [
+        "digene"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:mefenamic-acid",
+    "term": "Mefenamic Acid (Regional Brands)",
+    "aliases": [
+      "mefenamic acid",
+      "meftal"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Mefenamic Acid: Active generic medication sold under regional brand names including Meftal.",
+    "metadata": {
+      "generic_name": "mefenamic acid",
+      "brand_names": [
+        "meftal"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:mefenamic-acid-and-dicyclomine",
+    "term": "Mefenamic Acid and Dicyclomine (Regional Brands)",
+    "aliases": [
+      "mefenamic acid and dicyclomine",
+      "meftal-spas"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Mefenamic Acid and Dicyclomine: Active generic medication sold under regional brand names including Meftal-Spas.",
+    "metadata": {
+      "generic_name": "mefenamic acid and dicyclomine",
+      "brand_names": [
+        "meftal-spas"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:metformin",
+    "term": "Metformin (Regional Brands)",
+    "aliases": [
+      "metformin",
+      "cetapin",
+      "glucophage",
+      "glycomet",
+      "obimet"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Metformin: Active generic medication sold under regional brand names including Cetapin, Glucophage, Glycomet, Obimet.",
+    "metadata": {
+      "generic_name": "metformin",
+      "brand_names": [
+        "cetapin",
+        "glucophage",
+        "glycomet",
+        "obimet"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:metformin-and-glimepiride",
+    "term": "Metformin and Glimepiride (Regional Brands)",
+    "aliases": [
+      "metformin and glimepiride",
+      "glycomet-gp"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Metformin and Glimepiride: Active generic medication sold under regional brand names including Glycomet-GP.",
+    "metadata": {
+      "generic_name": "metformin and glimepiride",
+      "brand_names": [
+        "glycomet-gp"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:methotrexate",
+    "term": "Methotrexate (Regional Brands)",
+    "aliases": [
+      "methotrexate",
+      "folitrax"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Methotrexate: Active generic medication sold under regional brand names including Folitrax.",
+    "metadata": {
+      "generic_name": "methotrexate",
+      "brand_names": [
+        "folitrax"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:methylcobalamin",
+    "term": "Methylcobalamin (Regional Brands)",
+    "aliases": [
+      "methylcobalamin",
+      "methycobal"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Methylcobalamin: Active generic medication sold under regional brand names including Methycobal.",
+    "metadata": {
+      "generic_name": "methylcobalamin",
+      "brand_names": [
+        "methycobal"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:methylprednisolone",
+    "term": "Methylprednisolone (Regional Brands)",
+    "aliases": [
+      "methylprednisolone",
+      "medrol"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Methylprednisolone: Active generic medication sold under regional brand names including Medrol.",
+    "metadata": {
+      "generic_name": "methylprednisolone",
+      "brand_names": [
+        "medrol"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:metoclopramide",
+    "term": "Metoclopramide (Regional Brands)",
+    "aliases": [
+      "metoclopramide",
+      "perinorm"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Metoclopramide: Active generic medication sold under regional brand names including Perinorm.",
+    "metadata": {
+      "generic_name": "metoclopramide",
+      "brand_names": [
+        "perinorm"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:metoprolol",
+    "term": "Metoprolol (Regional Brands)",
+    "aliases": [
+      "metoprolol",
+      "betaloc",
+      "metolar",
+      "seloken"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Metoprolol: Active generic medication sold under regional brand names including Betaloc, Metolar, Seloken.",
+    "metadata": {
+      "generic_name": "metoprolol",
+      "brand_names": [
+        "betaloc",
+        "metolar",
+        "seloken"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:metronidazole",
+    "term": "Metronidazole (Regional Brands)",
+    "aliases": [
+      "metronidazole",
+      "flagyl",
+      "metrogyl"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Metronidazole: Active generic medication sold under regional brand names including Flagyl, Metrogyl.",
+    "metadata": {
+      "generic_name": "metronidazole",
+      "brand_names": [
+        "flagyl",
+        "metrogyl"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:montelukast",
+    "term": "Montelukast (Regional Brands)",
+    "aliases": [
+      "montelukast",
+      "montair"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Montelukast: Active generic medication sold under regional brand names including Montair.",
+    "metadata": {
+      "generic_name": "montelukast",
+      "brand_names": [
+        "montair"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:montelukast-and-levocetirizine",
+    "term": "Montelukast and Levocetirizine (Regional Brands)",
+    "aliases": [
+      "montelukast and levocetirizine",
+      "montair lc",
+      "telekast-l"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Montelukast and Levocetirizine: Active generic medication sold under regional brand names including Montair LC, Telekast-L.",
+    "metadata": {
+      "generic_name": "montelukast and levocetirizine",
+      "brand_names": [
+        "montair lc",
+        "telekast-l"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:multivitamins-and-multiminerals",
+    "term": "Multivitamins and Multiminerals (Regional Brands)",
+    "aliases": [
+      "multivitamins and multiminerals",
+      "supradyn"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Multivitamins and Multiminerals: Active generic medication sold under regional brand names including Supradyn.",
+    "metadata": {
+      "generic_name": "multivitamins and multiminerals",
+      "brand_names": [
+        "supradyn"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:multivitamins-and-zinc",
+    "term": "Multivitamins and Zinc (Regional Brands)",
+    "aliases": [
+      "multivitamins and zinc",
+      "zincovit"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Multivitamins and Zinc: Active generic medication sold under regional brand names including Zincovit.",
+    "metadata": {
+      "generic_name": "multivitamins and zinc",
+      "brand_names": [
+        "zincovit"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:naproxen",
+    "term": "Naproxen (Regional Brands)",
+    "aliases": [
+      "naproxen",
+      "naprosyn",
+      "naproxen"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Naproxen: Active generic medication sold under regional brand names including Naprosyn, Naproxen.",
+    "metadata": {
+      "generic_name": "naproxen",
+      "brand_names": [
+        "naprosyn",
+        "naproxen"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:nicorandil",
+    "term": "Nicorandil (Regional Brands)",
+    "aliases": [
+      "nicorandil",
+      "nikoran"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Nicorandil: Active generic medication sold under regional brand names including Nikoran.",
+    "metadata": {
+      "generic_name": "nicorandil",
+      "brand_names": [
+        "nikoran"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:nimesulide",
+    "term": "Nimesulide (Regional Brands)",
+    "aliases": [
+      "nimesulide",
+      "nicip",
+      "nimulid"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Nimesulide: Active generic medication sold under regional brand names including Nicip, Nimulid.",
+    "metadata": {
+      "generic_name": "nimesulide",
+      "brand_names": [
+        "nicip",
+        "nimulid"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:nimesulide-and-paracetamol",
+    "term": "Nimesulide and Paracetamol (Regional Brands)",
+    "aliases": [
+      "nimesulide and paracetamol",
+      "sumo"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Nimesulide and Paracetamol: Active generic medication sold under regional brand names including Sumo.",
+    "metadata": {
+      "generic_name": "nimesulide and paracetamol",
+      "brand_names": [
+        "sumo"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:norfloxacin",
+    "term": "Norfloxacin (Regional Brands)",
+    "aliases": [
+      "norfloxacin",
+      "norflox"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Norfloxacin: Active generic medication sold under regional brand names including Norflox.",
+    "metadata": {
+      "generic_name": "norfloxacin",
+      "brand_names": [
+        "norflox"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:norfloxacin-and-tinidazole",
+    "term": "Norfloxacin and Tinidazole (Regional Brands)",
+    "aliases": [
+      "norfloxacin and tinidazole",
+      "norflox tz"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Norfloxacin and Tinidazole: Active generic medication sold under regional brand names including Norflox TZ.",
+    "metadata": {
+      "generic_name": "norfloxacin and tinidazole",
+      "brand_names": [
+        "norflox tz"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:ofloxacin",
+    "term": "Ofloxacin (Regional Brands)",
+    "aliases": [
+      "ofloxacin",
+      "oflox",
+      "zanocin"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Ofloxacin: Active generic medication sold under regional brand names including Oflox, Zanocin.",
+    "metadata": {
+      "generic_name": "ofloxacin",
+      "brand_names": [
+        "oflox",
+        "zanocin"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:olmesartan",
+    "term": "Olmesartan (Regional Brands)",
+    "aliases": [
+      "olmesartan",
+      "olmy",
+      "olsar"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Olmesartan: Active generic medication sold under regional brand names including Olmy, Olsar.",
+    "metadata": {
+      "generic_name": "olmesartan",
+      "brand_names": [
+        "olmy",
+        "olsar"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:omeprazole",
+    "term": "Omeprazole (Regional Brands)",
+    "aliases": [
+      "omeprazole",
+      "omez",
+      "prilosec"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Omeprazole: Active generic medication sold under regional brand names including Omez, Prilosec.",
+    "metadata": {
+      "generic_name": "omeprazole",
+      "brand_names": [
+        "omez",
+        "prilosec"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:omeprazole-and-domperidone",
+    "term": "Omeprazole and Domperidone (Regional Brands)",
+    "aliases": [
+      "omeprazole and domperidone",
+      "omez-d"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Omeprazole and Domperidone: Active generic medication sold under regional brand names including Omez-D.",
+    "metadata": {
+      "generic_name": "omeprazole and domperidone",
+      "brand_names": [
+        "omez-d"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:ondansetron",
+    "term": "Ondansetron (Regional Brands)",
+    "aliases": [
+      "ondansetron",
+      "emeset",
+      "ondem",
+      "vomikind",
+      "zofran"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Ondansetron: Active generic medication sold under regional brand names including Emeset, Ondem, Vomikind, Zofran.",
+    "metadata": {
+      "generic_name": "ondansetron",
+      "brand_names": [
+        "emeset",
+        "ondem",
+        "vomikind",
+        "zofran"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:oxetacaine-and-aluminium-hydroxide",
+    "term": "Oxetacaine and Aluminium Hydroxide (Regional Brands)",
+    "aliases": [
+      "oxetacaine and aluminium hydroxide",
+      "mucaine"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Oxetacaine and Aluminium Hydroxide: Active generic medication sold under regional brand names including Mucaine.",
+    "metadata": {
+      "generic_name": "oxetacaine and aluminium hydroxide",
+      "brand_names": [
+        "mucaine"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:pantoprazole",
+    "term": "Pantoprazole (Regional Brands)",
+    "aliases": [
+      "pantoprazole",
+      "pan",
+      "pantocid",
+      "pantop"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Pantoprazole: Active generic medication sold under regional brand names including Pan, Pantocid, Pantop.",
+    "metadata": {
+      "generic_name": "pantoprazole",
+      "brand_names": [
+        "pan",
+        "pantocid",
+        "pantop"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:pantoprazole-and-domperidone",
+    "term": "Pantoprazole and Domperidone (Regional Brands)",
+    "aliases": [
+      "pantoprazole and domperidone",
+      "pan-d",
+      "pantocid-d"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Pantoprazole and Domperidone: Active generic medication sold under regional brand names including Pan-D, Pantocid-D.",
+    "metadata": {
+      "generic_name": "pantoprazole and domperidone",
+      "brand_names": [
+        "pan-d",
+        "pantocid-d"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:paracetamol",
+    "term": "Paracetamol (Regional Brands)",
+    "aliases": [
+      "paracetamol",
+      "calpol",
+      "crocin",
+      "dolo",
+      "metacin",
+      "p-650",
+      "pacimol"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Paracetamol: Active generic medication sold under regional brand names including Calpol, Crocin, Dolo, Metacin, P-650, Pacimol.",
+    "metadata": {
+      "generic_name": "paracetamol",
+      "brand_names": [
+        "calpol",
+        "crocin",
+        "dolo",
+        "metacin",
+        "p-650",
+        "pacimol"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:paracetamol-and-chlorpheniramine-and-phenylephrine",
+    "term": "Paracetamol and Chlorpheniramine and Phenylephrine (Regional Brands)",
+    "aliases": [
+      "paracetamol and chlorpheniramine and phenylephrine",
+      "febrex plus"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Paracetamol and Chlorpheniramine and Phenylephrine: Active generic medication sold under regional brand names including Febrex Plus.",
+    "metadata": {
+      "generic_name": "paracetamol and chlorpheniramine and phenylephrine",
+      "brand_names": [
+        "febrex plus"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:paracetamol-and-phenylephrine-and-chlorpheniramine",
+    "term": "Paracetamol and Phenylephrine and Chlorpheniramine (Regional Brands)",
+    "aliases": [
+      "paracetamol and phenylephrine and chlorpheniramine",
+      "sinarest",
+      "wikoryl"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Paracetamol and Phenylephrine and Chlorpheniramine: Active generic medication sold under regional brand names including Sinarest, Wikoryl.",
+    "metadata": {
+      "generic_name": "paracetamol and phenylephrine and chlorpheniramine",
+      "brand_names": [
+        "sinarest",
+        "wikoryl"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:paracetamol-and-propyphenazone-and-caffeine",
+    "term": "Paracetamol and Propyphenazone and Caffeine (Regional Brands)",
+    "aliases": [
+      "paracetamol and propyphenazone and caffeine",
+      "saridon"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Paracetamol and Propyphenazone and Caffeine: Active generic medication sold under regional brand names including Saridon.",
+    "metadata": {
+      "generic_name": "paracetamol and propyphenazone and caffeine",
+      "brand_names": [
+        "saridon"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:pheniramine",
+    "term": "Pheniramine (Regional Brands)",
+    "aliases": [
+      "pheniramine",
+      "avil"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Pheniramine: Active generic medication sold under regional brand names including Avil.",
+    "metadata": {
+      "generic_name": "pheniramine",
+      "brand_names": [
+        "avil"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:phenytoin",
+    "term": "Phenytoin (Regional Brands)",
+    "aliases": [
+      "phenytoin",
+      "eptoin"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Phenytoin: Active generic medication sold under regional brand names including Eptoin.",
+    "metadata": {
+      "generic_name": "phenytoin",
+      "brand_names": [
+        "eptoin"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:prednisolone",
+    "term": "Prednisolone (Regional Brands)",
+    "aliases": [
+      "prednisolone",
+      "omnacortil",
+      "wysolone"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Prednisolone: Active generic medication sold under regional brand names including Omnacortil, Wysolone.",
+    "metadata": {
+      "generic_name": "prednisolone",
+      "brand_names": [
+        "omnacortil",
+        "wysolone"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:pregabalin",
+    "term": "Pregabalin (Regional Brands)",
+    "aliases": [
+      "pregabalin",
+      "lyrica",
+      "maxgalin",
+      "pregaba"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Pregabalin: Active generic medication sold under regional brand names including Lyrica, Maxgalin, Pregaba.",
+    "metadata": {
+      "generic_name": "pregabalin",
+      "brand_names": [
+        "lyrica",
+        "maxgalin",
+        "pregaba"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:rabeprazole",
+    "term": "Rabeprazole (Regional Brands)",
+    "aliases": [
+      "rabeprazole",
+      "rabicip",
+      "rablet",
+      "razo"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Rabeprazole: Active generic medication sold under regional brand names including Rabicip, Rablet, Razo.",
+    "metadata": {
+      "generic_name": "rabeprazole",
+      "brand_names": [
+        "rabicip",
+        "rablet",
+        "razo"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:ranitidine",
+    "term": "Ranitidine (Regional Brands)",
+    "aliases": [
+      "ranitidine",
+      "aciloc",
+      "rantac",
+      "zinetac"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Ranitidine: Active generic medication sold under regional brand names including Aciloc, Rantac, Zinetac.",
+    "metadata": {
+      "generic_name": "ranitidine",
+      "brand_names": [
+        "aciloc",
+        "rantac",
+        "zinetac"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:rifaximin",
+    "term": "Rifaximin (Regional Brands)",
+    "aliases": [
+      "rifaximin",
+      "rifagut"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Rifaximin: Active generic medication sold under regional brand names including Rifagut.",
+    "metadata": {
+      "generic_name": "rifaximin",
+      "brand_names": [
+        "rifagut"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:rosuvastatin",
+    "term": "Rosuvastatin (Regional Brands)",
+    "aliases": [
+      "rosuvastatin",
+      "crestor",
+      "rosuvas",
+      "rozavel"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Rosuvastatin: Active generic medication sold under regional brand names including Crestor, Rosuvas, Rozavel.",
+    "metadata": {
+      "generic_name": "rosuvastatin",
+      "brand_names": [
+        "crestor",
+        "rosuvas",
+        "rozavel"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:saccharomyces-boulardii",
+    "term": "Saccharomyces boulardii (Regional Brands)",
+    "aliases": [
+      "saccharomyces boulardii",
+      "econorm"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Saccharomyces boulardii: Active generic medication sold under regional brand names including Econorm.",
+    "metadata": {
+      "generic_name": "saccharomyces boulardii",
+      "brand_names": [
+        "econorm"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:salbutamol",
+    "term": "Salbutamol (Regional Brands)",
+    "aliases": [
+      "salbutamol",
+      "asthalin"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Salbutamol: Active generic medication sold under regional brand names including Asthalin.",
+    "metadata": {
+      "generic_name": "salbutamol",
+      "brand_names": [
+        "asthalin"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:salbutamol-and-bromhexine-and-guaifenesin",
+    "term": "Salbutamol and Bromhexine and Guaifenesin (Regional Brands)",
+    "aliases": [
+      "salbutamol and bromhexine and guaifenesin",
+      "ascoril"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Salbutamol and Bromhexine and Guaifenesin: Active generic medication sold under regional brand names including Ascoril.",
+    "metadata": {
+      "generic_name": "salbutamol and bromhexine and guaifenesin",
+      "brand_names": [
+        "ascoril"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:sitagliptin",
+    "term": "Sitagliptin (Regional Brands)",
+    "aliases": [
+      "sitagliptin",
+      "istavel",
+      "januvia"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Sitagliptin: Active generic medication sold under regional brand names including Istavel, Januvia.",
+    "metadata": {
+      "generic_name": "sitagliptin",
+      "brand_names": [
+        "istavel",
+        "januvia"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:sitagliptin-and-metformin",
+    "term": "Sitagliptin and Metformin (Regional Brands)",
+    "aliases": [
+      "sitagliptin and metformin",
+      "janumet"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Sitagliptin and Metformin: Active generic medication sold under regional brand names including Janumet.",
+    "metadata": {
+      "generic_name": "sitagliptin and metformin",
+      "brand_names": [
+        "janumet"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:sodium-valproate",
+    "term": "Sodium Valproate (Regional Brands)",
+    "aliases": [
+      "sodium valproate",
+      "encorate",
+      "valparin"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Sodium Valproate: Active generic medication sold under regional brand names including Encorate, Valparin.",
+    "metadata": {
+      "generic_name": "sodium valproate",
+      "brand_names": [
+        "encorate",
+        "valparin"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:spironolactone",
+    "term": "Spironolactone (Regional Brands)",
+    "aliases": [
+      "spironolactone",
+      "aldactone"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Spironolactone: Active generic medication sold under regional brand names including Aldactone.",
+    "metadata": {
+      "generic_name": "spironolactone",
+      "brand_names": [
+        "aldactone"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:tamoxifen",
+    "term": "Tamoxifen (Regional Brands)",
+    "aliases": [
+      "tamoxifen",
+      "nolvadex",
+      "tamodex"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Tamoxifen: Active generic medication sold under regional brand names including Nolvadex, Tamodex.",
+    "metadata": {
+      "generic_name": "tamoxifen",
+      "brand_names": [
+        "nolvadex",
+        "tamodex"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:tamsulosin",
+    "term": "Tamsulosin (Regional Brands)",
+    "aliases": [
+      "tamsulosin",
+      "flomax",
+      "urimax",
+      "veltam"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Tamsulosin: Active generic medication sold under regional brand names including Flomax, Urimax, Veltam.",
+    "metadata": {
+      "generic_name": "tamsulosin",
+      "brand_names": [
+        "flomax",
+        "urimax",
+        "veltam"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:telmisartan",
+    "term": "Telmisartan (Regional Brands)",
+    "aliases": [
+      "telmisartan",
+      "micardis",
+      "tazloc",
+      "telma",
+      "telmikind",
+      "telvas"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Telmisartan: Active generic medication sold under regional brand names including Micardis, Tazloc, Telma, Telmikind, Telvas.",
+    "metadata": {
+      "generic_name": "telmisartan",
+      "brand_names": [
+        "micardis",
+        "tazloc",
+        "telma",
+        "telmikind",
+        "telvas"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:torsemide",
+    "term": "Torsemide (Regional Brands)",
+    "aliases": [
+      "torsemide",
+      "dytor"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Torsemide: Active generic medication sold under regional brand names including Dytor.",
+    "metadata": {
+      "generic_name": "torsemide",
+      "brand_names": [
+        "dytor"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:tramadol-and-paracetamol",
+    "term": "Tramadol and Paracetamol (Regional Brands)",
+    "aliases": [
+      "tramadol and paracetamol",
+      "ultracet"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Tramadol and Paracetamol: Active generic medication sold under regional brand names including Ultracet.",
+    "metadata": {
+      "generic_name": "tramadol and paracetamol",
+      "brand_names": [
+        "ultracet"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:ursodeoxycholic-acid",
+    "term": "Ursodeoxycholic Acid (Regional Brands)",
+    "aliases": [
+      "ursodeoxycholic acid",
+      "udiliv",
+      "ursocol"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Ursodeoxycholic Acid: Active generic medication sold under regional brand names including Udiliv, Ursocol.",
+    "metadata": {
+      "generic_name": "ursodeoxycholic acid",
+      "brand_names": [
+        "udiliv",
+        "ursocol"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:vildagliptin",
+    "term": "Vildagliptin (Regional Brands)",
+    "aliases": [
+      "vildagliptin",
+      "galvus",
+      "zomelis"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Vildagliptin: Active generic medication sold under regional brand names including Galvus, Zomelis.",
+    "metadata": {
+      "generic_name": "vildagliptin",
+      "brand_names": [
+        "galvus",
+        "zomelis"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:vildagliptin-and-metformin",
+    "term": "Vildagliptin and Metformin (Regional Brands)",
+    "aliases": [
+      "vildagliptin and metformin",
+      "galvus met"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Vildagliptin and Metformin: Active generic medication sold under regional brand names including Galvus Met.",
+    "metadata": {
+      "generic_name": "vildagliptin and metformin",
+      "brand_names": [
+        "galvus met"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:vincristine",
+    "term": "Vincristine (Regional Brands)",
+    "aliases": [
+      "vincristine",
+      "oncovin"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Vincristine: Active generic medication sold under regional brand names including Oncovin.",
+    "metadata": {
+      "generic_name": "vincristine",
+      "brand_names": [
+        "oncovin"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:vitamin-b-complex",
+    "term": "Vitamin B Complex (Regional Brands)",
+    "aliases": [
+      "vitamin b complex",
+      "neurobion forte"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Vitamin B Complex: Active generic medication sold under regional brand names including Neurobion Forte.",
+    "metadata": {
+      "generic_name": "vitamin b complex",
+      "brand_names": [
+        "neurobion forte"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:vitamin-b-complex-and-vitamin-c",
+    "term": "Vitamin B Complex and Vitamin C (Regional Brands)",
+    "aliases": [
+      "vitamin b complex and vitamin c",
+      "becosules"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Vitamin B Complex and Vitamin C: Active generic medication sold under regional brand names including Becosules.",
+    "metadata": {
+      "generic_name": "vitamin b complex and vitamin c",
+      "brand_names": [
+        "becosules"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:vitamin-e",
+    "term": "Vitamin E (Regional Brands)",
+    "aliases": [
+      "vitamin e",
+      "evion"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Vitamin E: Active generic medication sold under regional brand names including Evion.",
+    "metadata": {
+      "generic_name": "vitamin e",
+      "brand_names": [
+        "evion"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:voglibose",
+    "term": "Voglibose (Regional Brands)",
+    "aliases": [
+      "voglibose",
+      "vogliboz",
+      "volibo"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Voglibose: Active generic medication sold under regional brand names including Vogliboz, Volibo.",
+    "metadata": {
+      "generic_name": "voglibose",
+      "brand_names": [
+        "vogliboz",
+        "volibo"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:zoledronic-acid",
+    "term": "Zoledronic Acid (Regional Brands)",
+    "aliases": [
+      "zoledronic acid",
+      "zoldonat"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Zoledronic Acid: Active generic medication sold under regional brand names including Zoldonat.",
+    "metadata": {
+      "generic_name": "zoledronic acid",
+      "brand_names": [
+        "zoldonat"
+      ]
+    }
+  },
+  {
+    "id": "brand_map:zolpidem",
+    "term": "Zolpidem (Regional Brands)",
+    "aliases": [
+      "zolpidem",
+      "stilnox",
+      "zolfresh"
+    ],
+    "domain": "medication",
+    "source": "regional_brand_mapping",
+    "source_title": "MediScript Regional Brand-to-Generic Mapping",
+    "source_url": "",
+    "text": "Zolpidem: Active generic medication sold under regional brand names including Stilnox, Zolfresh.",
+    "metadata": {
+      "generic_name": "zolpidem",
+      "brand_names": [
+        "stilnox",
+        "zolfresh"
+      ]
+    }
+  }
+]

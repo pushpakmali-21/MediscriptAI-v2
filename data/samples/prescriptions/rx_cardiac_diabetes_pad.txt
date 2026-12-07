@@ -1,0 +1,7 @@
+CITY CLINIC [DE-IDENTIFIED SAMPLE RX] | Date: [REDACTED]
+Patient: [REDACTED]   Dx: Type 2 Diabetes, Hypertension
+Rx:
+1. Tab. Glycomet-GP 1mg   1-0-0 (Before Breakfast) x 30 days
+2. Tab. Telma 40mg         1-0-0 (Morning) x 30 days
+3. Tab. Atorva 10mg        0-0-1 (At Bedtime / HS) x 30 days
+4. Tab. Ecosprin 75mg      0-1-0 (After Lunch) x 30 days

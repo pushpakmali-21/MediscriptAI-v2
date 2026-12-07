@@ -1,0 +1,7 @@
+OUTPATIENT PRESCRIPTION [DE-IDENTIFIED SAMPLE] | Date: [REDACTED]
+Patient: [REDACTED]   Allergies: None known
+Rx:
+1. Tab. Augmentin 625mg    1-0-1 (After Food / PC) x 5 days
+2. Tab. Pan-D              1-0-0 (Before Breakfast / AC) x 7 days
+3. Tab. Dolo 650mg         SOS for fever > 100F
+4. Tab. Montair LC         0-0-1 HS x 5 nights

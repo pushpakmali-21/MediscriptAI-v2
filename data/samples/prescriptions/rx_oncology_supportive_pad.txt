@@ -1,0 +1,7 @@
+ONCOLOGY FOLLOW-UP RX [DE-IDENTIFIED SAMPLE] | Date: [REDACTED]
+Patient: [REDACTED]   Dx: ER+ Breast Carcinoma (Post-Surgery)
+Rx:
+1. Tab. Nolvadex 20mg      1-0-0 OD (Daily) x 30 days
+2. Tab. Emeset 4mg         1-0-1 SOS for nausea
+3. Tab. Shelcal 500mg      0-1-0 After Lunch x 30 days
+4. Cap. Uprise-D3 60K      Once weekly x 8 weeks

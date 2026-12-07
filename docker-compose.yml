@@ -1,10 +1,9 @@
 # ==========================================
-# MediScript-AI — Docker Compose (Development)
-# Brings up: vision · extraction · rag · postgres · redis
+# MediScript-AI — Docker Compose (Local Offline Stack)
+# Brings up: backend-api · vision · extraction · rag · postgres · redis
+# Connects to host Ollama on http://host.docker.internal:11434
 # Usage: docker compose up --build
 # ==========================================
-
-version: "3.9"
 
 services:
 
@@ -31,7 +30,7 @@ services:
     image: redis:7-alpine
     container_name: mediscript_redis
     restart: unless-stopped
-    command: redis-server --save "" --appendonly no  # In-memory only for dev
+    command: redis-server --save "" --appendonly no
     ports:
       - "6379:6379"
     healthcheck:
@@ -51,13 +50,11 @@ services:
       - "8001:8001"
     environment:
       PYTHONPATH: /app
-      DATABASE_URL: postgresql://${POSTGRES_USER:-mediscript}:${POSTGRES_PASSWORD:-mediscript_dev}@postgres:5432/${POSTGRES_DB:-mediscript}
-      REDIS_URL: redis://redis:6379/0
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      OCR_ENGINE: ${OCR_ENGINE:-hybrid}
+      OLLAMA_URL: http://host.docker.internal:11434
+      OLLAMA_VLM_MODEL: ${OLLAMA_VLM_MODEL:-qwen3.5:4b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
       interval: 15s
@@ -75,13 +72,6 @@ services:
       - "8002:8002"
     environment:
       PYTHONPATH: /app
-      DATABASE_URL: postgresql://${POSTGRES_USER:-mediscript}:${POSTGRES_PASSWORD:-mediscript_dev}@postgres:5432/${POSTGRES_DB:-mediscript}
-      REDIS_URL: redis://redis:6379/0
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
       interval: 15s
@@ -99,18 +89,54 @@ services:
       - "8003:8003"
     environment:
       PYTHONPATH: /app
-      DATABASE_URL: postgresql://${POSTGRES_USER:-mediscript}:${POSTGRES_PASSWORD:-mediscript_dev}@postgres:5432/${POSTGRES_DB:-mediscript}
-      REDIS_URL: redis://redis:6379/0
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-ollama}
+      OLLAMA_URL: http://host.docker.internal:11434
+      OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+      RAG_STORE_PATH: /app/data/vector_store
+    volumes:
+      - ./data/vector_store:/app/data/vector_store
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"]
       interval: 15s
       timeout: 5s
-      start_period: 15s
+      start_period: 10s
+      retries: 3
+
+  backend-api:
+    build:
+      context: .
+      dockerfile: services/backend-api/Dockerfile
+    container_name: mediscript_backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      PYTHONPATH: /app
+      USE_LOCAL_LLM: ${USE_LOCAL_LLM:-true}
+      USE_LEGACY_GEMINI: "false"
+      USE_LOCAL_VLM_OCR: ${USE_LOCAL_VLM_OCR:-true}
+      OLLAMA_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma:7b}
+      OLLAMA_VLM_MODEL: ${OLLAMA_VLM_MODEL:-qwen3.5:4b}
+      OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+      RAG_SERVICE_URL: http://rag:8003
+      VISION_SERVICE_URL: http://vision:8001
+      EXTRACTION_SERVICE_URL: http://extraction:8002
+      RAG_STORE_PATH: /app/data/vector_store
+    volumes:
+      - ./data/vector_store:/app/data/vector_store
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      rag:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
       retries: 3
 
 volumes:

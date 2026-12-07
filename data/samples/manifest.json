@@ -1,0 +1,135 @@
+[
+  {
+    "id": "pathology_oncology_01_thyroid_mass_consult",
+    "category": "pathology_oncology",
+    "source": "public_mtsamples_harishnair04",
+    "deidentified": true,
+    "files": [
+      "data/samples/reports/pathology_oncology_01_thyroid_mass_consult.pdf",
+      "data/samples/reports/pathology_oncology_01_thyroid_mass_consult.txt"
+    ],
+    "description": "Thyroid mass diagnosed as papillary carcinoma.  The patient is a 16-year-old young lady with a history of thyroid mass that is now biopsy proven as papillary.  The pattern of miliary metastatic lesions in the chest is consistent with this diagnosis."
+  },
+  {
+    "id": "pathology_oncology_02_thrombocytosis_followup",
+    "category": "pathology_oncology",
+    "source": "public_mtsamples_harishnair04",
+    "deidentified": true,
+    "files": [
+      "data/samples/reports/pathology_oncology_02_thrombocytosis_followup.pdf",
+      "data/samples/reports/pathology_oncology_02_thrombocytosis_followup.txt"
+    ],
+    "description": "Essential thrombocytosis.  He underwent a bone marrow biopsy, which showed essential thrombocytosis.  His CBC has been very stable."
+  },
+  {
+    "id": "pathology_oncology_03_thrombocytopenia_consult",
+    "category": "pathology_oncology",
+    "source": "public_mtsamples_harishnair04",
+    "deidentified": true,
+    "files": [
+      "data/samples/reports/pathology_oncology_03_thrombocytopenia_consult.pdf",
+      "data/samples/reports/pathology_oncology_03_thrombocytopenia_consult.txt"
+    ],
+    "description": "Consultation for evaluation of thrombocytopenia."
+  },
+  {
+    "id": "pathology_biopsy_04_immunohistochemical_study",
+    "category": "pathology_biopsy",
+    "source": "public_mtsamples_harishnair04",
+    "deidentified": true,
+    "files": [
+      "data/samples/reports/pathology_biopsy_04_immunohistochemical_study.pdf",
+      "data/samples/reports/pathology_biopsy_04_immunohistochemical_study.txt"
+    ],
+    "description": "Specimen - Lung, left lower lobe resection.  Sarcomatoid carcinoma with areas of pleomorphic/giant cell carcinoma and spindle cell carcinoma.  The tumor closely approaches the pleural surface but does not invade the pleura."
+  },
+  {
+    "id": "pathology_biopsy_05_pathology_prostate",
+    "category": "pathology_biopsy",
+    "source": "public_mtsamples_harishnair04",
+    "deidentified": true,
+    "files": [
+      "data/samples/reports/pathology_biopsy_05_pathology_prostate.pdf",
+      "data/samples/reports/pathology_biopsy_05_pathology_prostate.txt"
+    ],
+    "description": "Prostate adenocarcinoma and erectile dysfunction - Pathology report."
+  },
+  {
+    "id": "pathology_biopsy_06_pathology_ovarian_cyst",
+    "category": "pathology_biopsy",
+    "source": "public_mtsamples_harishnair04",
+    "deidentified": true,
+    "files": [
+      "data/samples/reports/pathology_biopsy_06_pathology_ovarian_cyst.pdf",
+      "data/samples/reports/pathology_biopsy_06_pathology_ovarian_cyst.txt"
+    ],
+    "description": "Specimen labeled \"right ovarian cyst\" is received fresh for frozen section."
+  },
+  {
+    "id": "radiology_07_ultrasound_scrotum",
+    "category": "radiology",
+    "source": "public_mtsamples_harishnair04",
+    "deidentified": true,
+    "files": [
+      "data/samples/reports/radiology_07_ultrasound_scrotum.pdf",
+      "data/samples/reports/radiology_07_ultrasound_scrotum.txt"
+    ],
+    "description": "Ultrasound examination of the scrotum due to scrotal pain.  Duplex and color flow imaging as well as real time gray-scale imaging of the scrotum and testicles was performed."
+  },
+  {
+    "id": "radiology_08_x_ray_neck_soft_tissues",
+    "category": "radiology",
+    "source": "public_mtsamples_harishnair04",
+    "deidentified": true,
+    "files": [
+      "data/samples/reports/radiology_08_x_ray_neck_soft_tissues.pdf",
+      "data/samples/reports/radiology_08_x_ray_neck_soft_tissues.txt"
+    ],
+    "description": "X-RAY of the soft tissues of the neck."
+  },
+  {
+    "id": "radiology_09_ultrasound_ob_5",
+    "category": "radiology",
+    "source": "public_mtsamples_harishnair04",
+    "deidentified": true,
+    "files": [
+      "data/samples/reports/radiology_09_ultrasound_ob_5.pdf",
+      "data/samples/reports/radiology_09_ultrasound_ob_5.txt"
+    ],
+    "description": "This is a 24-year-old pregnant patient to evaluate fetal weight and placental grade."
+  },
+  {
+    "id": "rx_cardiac_diabetes_pad",
+    "category": "prescription",
+    "source": "synthetic_deidentified_rx_fixture",
+    "deidentified": true,
+    "files": [
+      "data/samples/prescriptions/rx_cardiac_diabetes_pad.png",
+      "data/samples/prescriptions/rx_cardiac_diabetes_pad.txt",
+      "data/samples/prescriptions/rx_cardiac_diabetes_pad_scanned.pdf"
+    ],
+    "description": "Patient: [REDACTED]   Dx: Type 2 Diabetes, Hypertension"
+  },
+  {
+    "id": "rx_infection_gastritis_pad",
+    "category": "prescription",
+    "source": "synthetic_deidentified_rx_fixture",
+    "deidentified": true,
+    "files": [
+      "data/samples/prescriptions/rx_infection_gastritis_pad.png",
+      "data/samples/prescriptions/rx_infection_gastritis_pad.txt"
+    ],
+    "description": "Patient: [REDACTED]   Allergies: None known"
+  },
+  {
+    "id": "rx_oncology_supportive_pad",
+    "category": "prescription",
+    "source": "synthetic_deidentified_rx_fixture",
+    "deidentified": true,
+    "files": [
+      "data/samples/prescriptions/rx_oncology_supportive_pad.png",
+      "data/samples/prescriptions/rx_oncology_supportive_pad.txt"
+    ],
+    "description": "Patient: [REDACTED]   Dx: ER+ Breast Carcinoma (Post-Surgery)"
+  }
+]

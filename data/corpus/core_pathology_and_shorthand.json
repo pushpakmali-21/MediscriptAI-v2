@@ -1,0 +1,250 @@
+[
+  {
+    "id": "core:path:benign",
+    "term": "Benign",
+    "aliases": ["benign tissue", "no malignancy", "negative for malignancy"],
+    "domain": "oncology_pathology",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Pathology Terminology (NCI/CAP Reference)",
+    "source_url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/benign",
+    "text": "Benign (Pathology): Not cancerous. Benign cells or growths do not invade nearby healthy tissue or spread (metastasize) to other parts of the body. In a biopsy report, 'benign tissue' or 'negative for malignancy' means no cancer cells were seen in that sample."
+  },
+  {
+    "id": "core:path:malignant",
+    "term": "Malignant",
+    "aliases": ["malignancy", "cancerous"],
+    "domain": "oncology_pathology",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Pathology Terminology (NCI/CAP Reference)",
+    "source_url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/malignant",
+    "text": "Malignant (Pathology): Cancerous. Malignant cells divide uncontrollably and can invade nearby tissues or spread to distant organs through the blood or lymph system."
+  },
+  {
+    "id": "core:path:adenocarcinoma",
+    "term": "Adenocarcinoma",
+    "aliases": ["invasive adenocarcinoma", "acinar adenocarcinoma"],
+    "domain": "oncology_pathology",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Pathology Terminology (NCI/CAP Reference)",
+    "source_url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/adenocarcinoma",
+    "text": "Adenocarcinoma (Pathology): A type of cancer that begins in glandular cells — cells that line organs and make fluids or mucus (commonly seen in breast, prostate, lung, colon, or stomach biopsies). 'Invasive' means the cells have grown beyond the lining layer where they started."
+  },
+  {
+    "id": "core:path:carcinoma_in_situ",
+    "term": "Carcinoma in situ",
+    "aliases": ["in situ", "DCIS", "LCIS", "CIS"],
+    "domain": "oncology_pathology",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Pathology Terminology (NCI/CAP Reference)",
+    "source_url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/carcinoma-in-situ",
+    "text": "Carcinoma in situ (Pathology): Abnormal cancer-like cells that remain strictly in the exact layer of tissue where they formed and have not invaded deeper surrounding tissue. Often considered an early or pre-invasive stage."
+  },
+  {
+    "id": "core:path:margins",
+    "term": "Surgical Margins",
+    "aliases": ["margins", "negative margins", "clear margins", "positive margins", "close margins"],
+    "domain": "oncology_pathology",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Pathology Terminology (NCI/CAP Reference)",
+    "source_url": "https://www.cancer.gov/about-cancer/diagnosis-staging/diagnosis/pathology-reports-fact-sheet",
+    "text": "Surgical Margins (Pathology): The outer rim of normal-looking tissue removed around a tumor during surgery. 'Negative' or 'clear' margins mean no cancer cells were found at the outer edge, suggesting the entire visible tumor was removed. 'Positive' margins mean cancer cells touch the edge, so additional treatment may be discussed."
+  },
+  {
+    "id": "core:path:gleason",
+    "term": "Gleason Score",
+    "aliases": ["gleason", "grade group", "gleason grade"],
+    "domain": "oncology_pathology",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Pathology Terminology (NCI/CAP Reference)",
+    "source_url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/gleason-score",
+    "text": "Gleason Score & Grade Group (Prostate Pathology): A grading system (usually 6 to 10, paired with Grade Groups 1 to 5) that describes how closely prostate cancer cells resemble normal prostate tissue under a microscope. It adds the two most common cell patterns (each scored 3 to 5). Lower scores (e.g., 3+3=6, Grade Group 1) generally grow more slowly; intermediate scores like 3+4=7 (Grade Group 2) have mostly slower-growing pattern 3 with some pattern 4."
+  },
+  {
+    "id": "core:path:tnm_staging",
+    "term": "TNM Staging",
+    "aliases": ["TNM", "pT", "pN", "cT", "pT2", "N0", "M0"],
+    "domain": "oncology_pathology",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Pathology Terminology (NCI/CAP Reference)",
+    "source_url": "https://www.cancer.gov/about-cancer/diagnosis-staging/staging",
+    "text": "TNM Staging System: Describes the extent of a tumor. 'T' (Tumor) indicates primary tumor size and local growth; 'N' (Nodes) indicates whether cancer has spread to nearby lymph nodes (N0 means none found); 'M' (Metastasis) indicates whether cancer has spread to distant organs (M0 means no distant spread seen). A 'p' prefix (e.g., pT2) means staging was measured from surgical pathology tissue."
+  },
+  {
+    "id": "core:path:differentiation",
+    "term": "Tumor Grade and Differentiation",
+    "aliases": ["well differentiated", "moderately differentiated", "poorly differentiated", "histologic grade", "grade 1", "grade 2", "grade 3"],
+    "domain": "oncology_pathology",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Pathology Terminology (NCI/CAP Reference)",
+    "source_url": "https://www.cancer.gov/about-cancer/diagnosis-staging/diagnosis/tumor-grade",
+    "text": "Tumor Differentiation / Grade: Describes how normal or abnormal tumor cells look under a microscope. 'Well differentiated' (Low Grade / Grade 1) means cells still closely look like normal tissue and usually grow slower. 'Moderately differentiated' (Grade 2) is in between. 'Poorly differentiated' or 'undifferentiated' (High Grade / Grade 3) means cells look very abnormal and tend to grow faster."
+  },
+  {
+    "id": "core:path:perineural_invasion",
+    "term": "Perineural Invasion",
+    "aliases": ["PNI", "perineural"],
+    "domain": "oncology_pathology",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Pathology Terminology (NCI/CAP Reference)",
+    "source_url": "https://www.cancer.gov/publications/dictionaries/cancer-terms",
+    "text": "Perineural Invasion (Pathology): Whether cancer cells are seen growing around or along tiny nerve fibers in the tissue sample. 'Not identified' or 'Negative' is favorable and means no nerve-sheath spread was seen in the examined specimen."
+  },
+  {
+    "id": "core:path:lymphovascular_invasion",
+    "term": "Lymphovascular Invasion",
+    "aliases": ["LVI", "vascular invasion", "lymphatic invasion", "extraprostatic extension"],
+    "domain": "oncology_pathology",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Pathology Terminology (NCI/CAP Reference)",
+    "source_url": "https://www.cancer.gov/publications/dictionaries/cancer-terms",
+    "text": "Lymphovascular Invasion (LVI) / Extraprostatic Extension: LVI checks if tumor cells have entered tiny blood vessels or lymph channels inside the tissue. Extraprostatic extension (in prostate biopsies) checks if cells grew outside the outer capsule of the prostate gland. 'Negative' or 'Not identified' means none was found."
+  },
+  {
+    "id": "core:path:ihc_receptors",
+    "term": "Immunohistochemistry Markers (ER, PR, HER2, Ki-67)",
+    "aliases": ["IHC", "immunohistochemistry", "ER", "PR", "HER2", "Ki-67", "Ki67", "estrogen receptor", "progesterone receptor"],
+    "domain": "oncology_pathology",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Pathology Terminology (NCI/CAP Reference)",
+    "source_url": "https://www.cancer.gov/about-cancer/diagnosis-staging/diagnosis/pathology-reports-fact-sheet",
+    "text": "Immunohistochemistry (IHC) & Biomarkers: Special lab stains applied to biopsy tissue to see which proteins are on cancer cells, which guides targeted treatments. ER (Estrogen Receptor) and PR (Progesterone Receptor) positive tumors may respond to hormone therapy. HER2 measures a growth protein that can be treated with targeted HER2 medicines if positive. Ki-67 (%) estimates how rapidly cells are dividing."
+  },
+  {
+    "id": "core:path:hyperplasia_dysplasia",
+    "term": "Hyperplasia and Dysplasia",
+    "aliases": ["hyperplasia", "glandular hyperplasia", "dysplasia", "atypia", "atypical"],
+    "domain": "oncology_pathology",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Pathology Terminology (NCI/CAP Reference)",
+    "source_url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/hyperplasia",
+    "text": "Hyperplasia vs. Dysplasia (Pathology): Hyperplasia is an increase in the number of normal-looking cells in a tissue or organ (often a benign response, such as benign glandular hyperplasia). Dysplasia means cells look mildly to severely abnormal under a microscope — it is not invasive cancer yet, though doctors monitor or treat it depending on degree."
+  },
+  {
+    "id": "core:path:necrosis",
+    "term": "Necrosis",
+    "aliases": ["necrotic", "tumor necrosis"],
+    "domain": "oncology_pathology",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Pathology Terminology (NCI/CAP Reference)",
+    "source_url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/necrosis",
+    "text": "Necrosis (Pathology): Death of cells or tissue in a localized area, often due to reduced blood supply, rapid cell turnover, infection, or response to treatment."
+  },
+  {
+    "id": "core:path:metastasis",
+    "term": "Metastasis",
+    "aliases": ["metastatic", "metastases", "distant spread"],
+    "domain": "oncology_pathology",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Pathology Terminology (NCI/CAP Reference)",
+    "source_url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/metastasis",
+    "text": "Metastasis: The spread of cancer cells from the original place where they started to another part of the body through blood or lymph vessels. 'No metastasis' or 'localized' means the cells were only found in the original site."
+  },
+  {
+    "id": "core:lab:cbc",
+    "term": "Complete Blood Count (CBC)",
+    "aliases": ["CBC", "hemoglobin", "Hb", "WBC", "RBC", "platelets", "hematocrit", "MCV"],
+    "domain": "lab_test",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Lab Reference (MedlinePlus Reference)",
+    "source_url": "https://medlineplus.gov/lab-tests/complete-blood-count-cbc/",
+    "text": "Complete Blood Count (CBC): Measures the three main blood cell types: Red Blood Cells / Hemoglobin (carry oxygen; low levels can indicate anemia), White Blood Cells / WBC (fight infection; high levels can reflect infection or inflammation, low levels can occur after some treatments), and Platelets (help blood clot)."
+  },
+  {
+    "id": "core:lab:psa",
+    "term": "Prostate-Specific Antigen (PSA)",
+    "aliases": ["PSA", "free PSA", "total PSA"],
+    "domain": "lab_test",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Lab Reference (NCI/MedlinePlus)",
+    "source_url": "https://medlineplus.gov/lab-tests/prostate-specific-antigen-psa-test/",
+    "text": "PSA (Prostate-Specific Antigen): A blood protein made by prostate cells. Elevated PSA can be caused by benign prostate enlargement (BPH), inflammation/infection (prostatitis), recent procedures, or prostate cancer. Doctors interpret PSA alongside age, exam findings, and biopsy results."
+  },
+  {
+    "id": "core:lab:hba1c",
+    "term": "Hemoglobin A1c (HbA1c)",
+    "aliases": ["HbA1c", "A1c", "glycated hemoglobin"],
+    "domain": "lab_test",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Lab Reference (MedlinePlus)",
+    "source_url": "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/",
+    "text": "HbA1c (Hemoglobin A1c): A blood test showing your average blood sugar (glucose) level over the past 2 to 3 months. Generally, below 5.7% is considered normal, 5.7% to 6.4% indicates prediabetes, and 6.5% or higher indicates diabetes range."
+  },
+  {
+    "id": "core:lab:kft_lft",
+    "term": "Kidney and Liver Function Tests (Creatinine, eGFR, ALT, AST, Bilirubin)",
+    "aliases": ["creatinine", "eGFR", "BUN", "ALT", "AST", "SGOT", "SGPT", "bilirubin", "alkaline phosphatase", "LFT", "KFT", "CMP"],
+    "domain": "lab_test",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Lab Reference (MedlinePlus)",
+    "source_url": "https://medlineplus.gov/lab-tests/liver-function-tests/",
+    "text": "Kidney & Liver Panel: Creatinine and eGFR measure how well the kidneys filter waste (higher creatinine or lower eGFR suggests reduced filtration). ALT (SGPT), AST (SGOT), Alkaline Phosphatase, and Bilirubin are liver enzymes and pigments used to monitor liver health and medication safety."
+  },
+  {
+    "id": "core:lab:esr_crp",
+    "term": "Inflammatory Markers (ESR and CRP)",
+    "aliases": ["ESR", "CRP", "C-reactive protein", "sed rate"],
+    "domain": "lab_test",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Lab Reference (MedlinePlus)",
+    "source_url": "https://medlineplus.gov/lab-tests/erythrocyte-sedimentation-rate-esr/",
+    "text": "ESR & CRP: General blood markers that rise when there is inflammation anywhere in the body (from infection, injury, autoimmune conditions, or tissue irritation). They indicate inflammation is present but do not pinpoint a single specific cause on their own."
+  },
+  {
+    "id": "core:rad:lesion_nodule",
+    "term": "Lesion, Nodule, and Mass",
+    "aliases": ["lesion", "nodule", "mass", "opacity", "consolidation", "unremarkable"],
+    "domain": "radiology",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Radiology Terminology (RadiologyInfo/MedlinePlus)",
+    "source_url": "https://medlineplus.gov/diagnosticimaging.html",
+    "text": "Radiology Terms (Lesion / Nodule / Mass / Unremarkable): 'Lesion' is a broad term for any area of abnormal-looking tissue (which can be benign, inflammatory, or tumor-related). A 'nodule' is a small rounded spot (often under 3 cm), while a 'mass' is larger than 3 cm. 'Unremarkable' in a radiology report is good news — it means the scanned organ looks normal."
+  },
+  {
+    "id": "core:rad:lymphadenopathy_effusion",
+    "term": "Lymphadenopathy and Effusion",
+    "aliases": ["lymphadenopathy", "pleural effusion", "effusion", "ascites", "enlarged lymph nodes"],
+    "domain": "radiology",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Radiology Terminology (RadiologyInfo/MedlinePlus)",
+    "source_url": "https://medlineplus.gov/lymphaticdiseases.html",
+    "text": "Lymphadenopathy & Effusion (Imaging): 'Lymphadenopathy' means swollen or enlarged lymph nodes, commonly caused by infection or immune activity, though doctors evaluate size and shape carefully. 'Effusion' means extra fluid collected in a body space (such as 'pleural effusion' around the lungs)."
+  },
+  {
+    "id": "core:rx:shorthand",
+    "term": "Prescription Dosing Abbreviations (OD, BD, TDS, QID, SOS, HS, AC, PC)",
+    "aliases": ["OD", "BD", "BID", "TDS", "TID", "QID", "HS", "SOS", "PRN", "AC", "PC", "STAT", "IV", "IM", "PO"],
+    "domain": "shorthand",
+    "source": "core_medical_glossary",
+    "source_title": "Standard Clinical Prescription Shorthand",
+    "source_url": "https://medlineplus.gov/medicines.html",
+    "text": "Prescription Abbreviations: OD = once daily; BD/BID = twice daily; TDS/TID = three times daily; QID = four times daily; HS = at bedtime; SOS/PRN = only as needed for symptoms; AC = before food; PC = after food; STAT = immediately; PO = by mouth; IV = intravenous (into a vein); IM = intramuscular (into a muscle)."
+  },
+  {
+    "id": "core:rx:paracetamol",
+    "term": "Paracetamol (Acetaminophen)",
+    "aliases": ["paracetamol", "acetaminophen", "dolo", "crocin", "calpol", "tylenol"],
+    "domain": "medication",
+    "source": "core_medical_glossary",
+    "source_title": "Essential Medicines Reference (MedlinePlus / WHO)",
+    "source_url": "https://medlineplus.gov/druginfo/meds/a681004.html",
+    "text": "Paracetamol (Acetaminophen; common brands Dolo, Crocin, Calpol): Used to relieve mild-to-moderate pain and reduce fever. Avoid exceeding the prescribed daily limit and avoid alcohol while taking paracetamol to protect the liver.",
+    "metadata": {
+      "generic_name": "paracetamol",
+      "brand_names": ["dolo", "crocin", "calpol"]
+    }
+  },
+  {
+    "id": "core:rx:augmentin",
+    "term": "Amoxicillin and Clavulanate Potassium",
+    "aliases": ["augmentin", "amoxicillin", "clavulanate", "co-amoxiclav"],
+    "domain": "medication",
+    "source": "core_medical_glossary",
+    "source_title": "Essential Medicines Reference (MedlinePlus / WHO)",
+    "source_url": "https://medlineplus.gov/druginfo/meds/a685024.html",
+    "text": "Amoxicillin and Clavulanate Potassium (common brand Augmentin): A penicillin-class antibiotic combination used to treat bacterial infections. Often taken at the start of a meal to reduce stomach upset. Alert your doctor if you have a penicillin or cephalosporin allergy.",
+    "metadata": {
+      "generic_name": "amoxicillin",
+      "brand_names": ["augmentin"]
+    }
+  }
+]

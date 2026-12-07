@@ -1,5 +1,5 @@
 # ==========================================
-# MediScript-AI Core Dependencies
+# MediScript-AI Core Backend Dependencies
 # ==========================================
 
 # Core Web & API Framework
@@ -12,10 +12,14 @@ python-multipart>=0.0.9
 python-dotenv>=1.0.1
 google-genai>=2.29.0
 
-# Vision & Image Preprocessing
+# Document & Image Extraction
+pymupdf>=1.24.0
 opencv-python-headless>=4.9.0.80
 pillow>=10.2.0
 numpy>=1.26.0
+
+# Local Vector Fallback
+faiss-cpu>=1.8.0
 
 # NLP, NER & Evaluation
 spacy>=3.7.4

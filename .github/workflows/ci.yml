@@ -48,8 +48,8 @@ jobs:
           cache: "pip"
 
       - name: Install test dependencies
-        run: pip install fastapi pydantic eval_type_backport uvicorn pytest pytest-asyncio httpx python-multipart python-dotenv
+        run: pip install fastapi pydantic eval_type_backport uvicorn pytest pytest-asyncio httpx python-multipart python-dotenv pyyaml pymupdf opencv-python-headless numpy faiss-cpu pandas spacy rapidfuzz
 
-      - name: Run schema tests
-        run: PYTHONPATH=".:services/backend-api:services/vision-ocr:services/entity-extraction:services/rag-service" python -m pytest schemas/tests/ services/backend-api/tests/ -v --tb=short
+      - name: Run schema and backend tests
+        run: PYTHONPATH=".:services/backend-api:services/vision:services/extraction:services/rag" python -m pytest schemas/tests/ services/backend-api/tests/ services/rag/tests/ -v --tb=short
 
