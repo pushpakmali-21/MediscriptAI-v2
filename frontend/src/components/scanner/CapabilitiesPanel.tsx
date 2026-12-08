@@ -49,7 +49,7 @@ export function CapabilitiesPanel({
             What this tool can and cannot do
           </h3>
         </div>
-        <span className="rounded bg-paper-warm px-2 py-0.5 font-mono text-[10px] text-ink-muted">
+        <span className="shrink-0 whitespace-nowrap rounded bg-paper-warm px-2 py-0.5 font-mono text-[10px] text-ink-muted">
           Educational Only
         </span>
       </div>

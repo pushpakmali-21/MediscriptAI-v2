@@ -5,124 +5,92 @@ import { useState } from "react";
 interface ShorthandEntry {
   term: string;
   meaning: string;
+  category: string;
   example?: string;
 }
 
 const SHORTHAND_DICTIONARY: ShorthandEntry[] = [
-  { term: "OD", meaning: "Once daily", example: "0-0-1" },
-  { term: "BD", meaning: "Twice daily", example: "1-0-1" },
-  { term: "TDS", meaning: "Three times daily", example: "1-1-1" },
-  { term: "QID", meaning: "Four times daily", example: "1-1-1-1" },
-  { term: "SOS", meaning: "As needed / emergency" },
-  { term: "AC", meaning: "Before food" },
-  { term: "PC", meaning: "After food" },
-  { term: "HS", meaning: "At bedtime" },
-  { term: "Stat", meaning: "Immediately / right now" },
+  { term: "1-0-1", meaning: "1 tablet morning & 1 night", category: "Dosing schedule", example: "Morning + Night" },
+  { term: "OD", meaning: "Once daily", category: "Frequency", example: "Usually 1-0-0 or 0-0-1" },
+  { term: "BD", meaning: "Twice daily", category: "Frequency", example: "1-0-1" },
+  { term: "TDS", meaning: "Three times daily", category: "Frequency", example: "1-1-1" },
+  { term: "QID", meaning: "Four times daily", category: "Frequency", example: "Every 6 hours" },
+  { term: "SOS", meaning: "Take only if needed", category: "PRN / As needed", example: "e.g., fever > 100°F" },
+  { term: "AC", meaning: "Before meals (ante cibum)", category: "Timing", example: "30 mins prior to food" },
+  { term: "PC", meaning: "After meals (post cibum)", category: "Timing", example: "Take after food" },
+  { term: "HS", meaning: "At bedtime (hora somni)", category: "Timing", example: "0-0-1 night dose" },
+  { term: "Stat", meaning: "Immediately / single urgent dose", category: "Priority", example: "First dose now" },
+  { term: "HbA1c", meaning: "3-month average blood sugar level", category: "Lab marker", example: "Reported as %" },
+  { term: "HPE", meaning: "Histopathological exam (biopsy tissue test)", category: "Pathology", example: "Microscopic tissue study" },
 ];
 
 export function ShorthandDecoder() {
-  const [activeTerm, setActiveTerm] = useState<string | null>(null);
+  const [activeTerm, setActiveTerm] = useState<string>("1-0-1");
+  const selected =
+    SHORTHAND_DICTIONARY.find((item) => item.term === activeTerm) ??
+    SHORTHAND_DICTIONARY[0];
 
   return (
     <div
-      className="w-full overflow-x-auto"
+      className="w-full space-y-3"
       role="region"
-      aria-label="Prescription shorthand decoder"
+      aria-label="Clinical shorthand and lab abbreviation decoder"
     >
-      <div className="flex gap-2 sm:gap-3 min-w-max px-1 py-2">
+      <div className="flex flex-wrap gap-2">
         {SHORTHAND_DICTIONARY.map((entry) => {
           const isActive = activeTerm === entry.term;
           return (
             <button
               key={entry.term}
               type="button"
-              className="relative group"
+              onClick={() => setActiveTerm(entry.term)}
               onMouseEnter={() => setActiveTerm(entry.term)}
-              onMouseLeave={() => setActiveTerm(null)}
               onFocus={() => setActiveTerm(entry.term)}
-              onBlur={() => setActiveTerm(null)}
-              aria-expanded={isActive}
-              aria-describedby={isActive ? `shorthand-${entry.term}` : undefined}
+              aria-pressed={isActive}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-mono text-xs sm:text-sm font-medium border transition-colors cursor-pointer"
+              style={{
+                color: isActive
+                  ? "var(--color-brand-dark)"
+                  : "var(--color-brand)",
+                borderColor: isActive
+                  ? "var(--color-brand)"
+                  : "var(--color-border)",
+                backgroundColor: isActive
+                  ? "var(--color-brand-light)"
+                  : "var(--color-paper)",
+              }}
             >
-              <span
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md font-mono text-sm font-medium border transition-colors cursor-pointer"
-                style={{
-                  color: isActive
-                    ? "var(--color-brand-dark)"
-                    : "var(--color-brand)",
-                  borderColor: isActive
-                    ? "var(--color-brand)"
-                    : "var(--color-border-light)",
-                  backgroundColor: isActive
-                    ? "var(--color-brand-light)"
-                    : "transparent",
-                }}
-              >
-                {entry.term}
-                <svg
-                  width="12"
-                  height="12"
-                  viewBox="0 0 12 12"
-                  fill="none"
-                  aria-hidden="true"
-                  className="opacity-40"
-                >
-                  <circle
-                    cx="6"
-                    cy="6"
-                    r="5"
-                    stroke="currentColor"
-                    strokeWidth="1"
-                  />
-                  <text
-                    x="6"
-                    y="9"
-                    textAnchor="middle"
-                    fill="currentColor"
-                    fontSize="8"
-                    fontFamily="inherit"
-                  >
-                    ?
-                  </text>
-                </svg>
-              </span>
-
-              {/* Tooltip popover */}
-              {isActive && (
-                <span
-                  id={`shorthand-${entry.term}`}
-                  role="tooltip"
-                  className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 rounded-md border text-left whitespace-nowrap z-20"
-                  style={{
-                    backgroundColor: "var(--color-paper)",
-                    borderColor: "var(--color-border)",
-                    color: "var(--color-ink)",
-                  }}
-                >
-                  <span className="block text-sm font-semibold">
-                    {entry.meaning}
-                  </span>
-                  {entry.example && (
-                    <span
-                      className="block text-xs font-mono mt-0.5"
-                      style={{ color: "var(--color-ink-muted)" }}
-                    >
-                      e.g. {entry.example}
-                    </span>
-                  )}
-                  {/* Tooltip arrow */}
-                  <span
-                    className="absolute top-full left-1/2 -translate-x-1/2 w-2 h-2 rotate-45 border-r border-b"
-                    style={{
-                      backgroundColor: "var(--color-paper)",
-                      borderColor: "var(--color-border)",
-                    }}
-                  />
-                </span>
-              )}
+              <span>{entry.term}</span>
             </button>
           );
         })}
+      </div>
+
+      {/* Inline decoded explanation — visible without clipping on both mobile & desktop */}
+      <div
+        className="rounded-lg border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm"
+        role="status"
+        aria-live="polite"
+        style={{
+          borderColor: "var(--color-border)",
+          backgroundColor: "var(--color-paper-warm)",
+        }}
+      >
+        <div className="flex flex-wrap items-baseline gap-2">
+          <span className="font-mono font-semibold text-brand">
+            {selected.term}
+          </span>
+          <span className="text-ink-muted">&rarr;</span>
+          <span className="font-semibold text-ink">{selected.meaning}</span>
+          {selected.example && (
+            <span className="font-mono text-xs text-ink-light">
+              ({selected.example})
+            </span>
+          )}
+        </div>
+        <span className="rounded bg-white px-2 py-0.5 font-mono text-[11px] text-ink-muted border border-border-light">
+          {selected.category}
+        </span>
       </div>
     </div>
   );

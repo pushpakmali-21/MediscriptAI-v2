@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import nextConfig from '../../next.config';
 import { useUserStore } from '@/store/useUserStore';
-import { getApiBaseUrl } from '@/lib/api';
+import { getApiBaseUrl, fetchCurrentUser, fetchDocumentHistory, fetchDocumentDetail } from '@/lib/api';
 import LoginPage from '@/app/(auth)/login/page';
 import RegisterPage from '@/app/(auth)/register/page';
 import PrivacyPage from '@/app/privacy/page';
@@ -203,5 +203,68 @@ describe('Phase 1 Frontend Security & Legal Compliance', () => {
     );
     expect(useUserStore.getState().isAuthenticated).toBe(false);
     expect(useUserStore.getState().user).toBeNull();
+  });
+
+  it('deduplicates concurrent /v1/auth/refresh and /v1/auth/me calls on 401', async () => {
+    let refreshed = false;
+    let refreshCount = 0;
+    let meCount = 0;
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith('/v1/auth/refresh')) {
+        refreshCount += 1;
+        await new Promise((r) => setTimeout(r, 15));
+        refreshed = true;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ status: 'refreshed' }),
+        };
+      }
+      if (url.endsWith('/v1/auth/me')) {
+        meCount += 1;
+        if (!refreshed) {
+          return { ok: false, status: 401, json: async () => ({ detail: 'Authentication required.' }) };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            user: { id: 'u1', email: 'test@example.com', name: 'Test', role: 'user' },
+            profile: { name: 'Test' },
+          }),
+        };
+      }
+      if (!refreshed) {
+        return { ok: false, status: 401, json: async () => ({ detail: 'Authentication required.' }) };
+      }
+      if (url.endsWith('/v1/documents')) {
+        return { ok: true, status: 200, json: async () => ({ documents: [] }) };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ document: { id: 'doc1' }, chat_history: [] }),
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const [docs, detail] = await Promise.all([
+      fetchDocumentHistory(),
+      fetchDocumentDetail('doc1'),
+    ]);
+    expect(docs).toEqual([]);
+    expect(detail.document.id).toBe('doc1');
+    expect(refreshCount).toBe(1);
+
+    refreshed = false;
+    refreshCount = 0;
+    meCount = 0;
+    const [s1, s2] = await Promise.all([fetchCurrentUser(), fetchCurrentUser()]);
+    expect(s1?.user.email).toBe('test@example.com');
+    expect(s2?.user.email).toBe('test@example.com');
+    expect(meCount).toBe(2);
+    expect(refreshCount).toBe(1);
   });
 });

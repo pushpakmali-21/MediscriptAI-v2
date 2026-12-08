@@ -357,6 +357,31 @@ const fetchWithTimeout = async (
   }
 };
 
+let inflightRefresh: Promise<boolean> | null = null;
+let inflightCurrentUser: Promise<AuthSessionPayload | null> | null = null;
+
+async function refreshAuthSession(): Promise<boolean> {
+  if (!inflightRefresh) {
+    inflightRefresh = fetchWithTimeout(
+      `${getApiBaseUrl()}/v1/auth/refresh`,
+      { method: "POST" },
+      10000,
+    )
+      .then((res) => {
+        if (res.ok) return true;
+        if (res.status === 401) {
+          useUserStore.getState().logout();
+        }
+        return false;
+      })
+      .catch(() => false)
+      .finally(() => {
+        inflightRefresh = null;
+      });
+  }
+  return inflightRefresh;
+}
+
 async function fetchWithAuthRetry(
   url: string,
   options: RequestInit,
@@ -366,16 +391,9 @@ async function fetchWithAuthRetry(
   if (first.status !== 401) {
     return first;
   }
-  const refreshed = await fetchWithTimeout(
-    `${getApiBaseUrl()}/v1/auth/refresh`,
-    { method: "POST" },
-    10000,
-  ).catch(() => null);
-  if (refreshed && refreshed.ok) {
+  const refreshed = await refreshAuthSession();
+  if (refreshed) {
     return fetchWithTimeout(url, options, timeoutMs);
-  }
-  if (refreshed && refreshed.status === 401) {
-    useUserStore.getState().logout();
   }
   return first;
 }
@@ -443,24 +461,31 @@ export async function logoutUser(): Promise<void> {
 }
 
 export async function fetchCurrentUser(): Promise<AuthSessionPayload | null> {
-  try {
-    const response = await fetchWithAuthRetry(
-      `${getApiBaseUrl()}/v1/auth/me`,
-      { method: "GET" },
-      10000,
-    );
-    if (!response.ok) return null;
-    const body = (await response.json()) as {
-      user: AuthUserInfo;
-      profile?: unknown;
-    };
-    return {
-      user: body.user,
-      profile: mapApiProfileToStore(body.profile),
-    };
-  } catch {
-    return null;
+  if (!inflightCurrentUser) {
+    inflightCurrentUser = (async () => {
+      try {
+        const response = await fetchWithAuthRetry(
+          `${getApiBaseUrl()}/v1/auth/me`,
+          { method: "GET" },
+          10000,
+        );
+        if (!response.ok) return null;
+        const body = (await response.json()) as {
+          user: AuthUserInfo;
+          profile?: unknown;
+        };
+        return {
+          user: body.user,
+          profile: mapApiProfileToStore(body.profile),
+        };
+      } catch {
+        return null;
+      } finally {
+        inflightCurrentUser = null;
+      }
+    })();
   }
+  return inflightCurrentUser;
 }
 
 export async function updateMedicalProfile(

@@ -53,7 +53,8 @@ export function Footer() {
               className="text-sm leading-relaxed"
               style={{ color: "var(--color-ink-muted)" }}
             >
-              Your prescription, finally readable.
+              Local medical report &amp; prescription explainer with verified
+              sources and D2 privacy controls.
             </p>
           </div>
 
@@ -72,7 +73,7 @@ export function Footer() {
                   className="text-sm transition-colors hover:text-brand"
                   style={{ color: "var(--color-ink-light)" }}
                 >
-                  Scan prescription
+                  Open scanner
                 </Link>
               </li>
               <li>
@@ -82,6 +83,15 @@ export function Footer() {
                   style={{ color: "var(--color-ink-light)" }}
                 >
                   Dashboard
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/timeline"
+                  className="text-sm transition-colors hover:text-brand"
+                  style={{ color: "var(--color-ink-light)" }}
+                >
+                  Medication timeline
                 </Link>
               </li>
               <li>
@@ -125,11 +135,11 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/contact"
+                  href="/caregiver"
                   className="text-sm transition-colors hover:text-brand"
                   style={{ color: "var(--color-ink-light)" }}
                 >
-                  Contact
+                  Caregiver profiles
                 </Link>
               </li>
             </ul>

@@ -1,99 +1,97 @@
+import { CapabilitiesPanel } from "@/components/scanner/CapabilitiesPanel";
+
+const SAFEGUARD_LAYERS = [
+  {
+    num: "01",
+    title: "Structured JSON Contract",
+    body: "Every explanation separates what the report explicitly says (with offsets), what verified sources explain, what was not found, and questions for your doctor — validated strictly with Pydantic.",
+  },
+  {
+    num: "02",
+    title: "Prompt-Injection Defense",
+    body: "Hidden white or micro-font PDF spans and embedded instructions are stripped before prompting. Untrusted documents sit inside delimited blocks with safety bans enforced last.",
+  },
+  {
+    num: "03",
+    title: "Rule-First Clinical Triage",
+    body: "Questions about stopping medicines, doubling doses, pregnancy interactions, chest pain, breathing trouble, or self-harm bypass the LLM immediately and direct to emergency services (112 in India) or your doctor.",
+  },
+  {
+    num: "04",
+    title: "Deterministic Numeric Audit",
+    body: "Every clinical measurement or dose in LLM prose is cross-checked against extracted document numbers; unverified values and unauthorized external URLs are flagged or removed.",
+  },
+];
+
 export function SafetySection() {
   return (
     <section
-      className="w-full px-4 sm:px-6 py-16 sm:py-20"
+      id="safety-system"
+      className="w-full px-4 sm:px-6 py-12 sm:py-16"
       aria-labelledby="safety-heading"
       style={{ backgroundColor: "var(--color-paper-warm)" }}
     >
-      <div className="max-w-6xl mx-auto">
-        {/* Section marker */}
-        <div className="flex items-baseline gap-4 mb-10">
-          <span
-            className="font-display text-5xl sm:text-6xl font-bold select-none"
-            style={{ color: "var(--color-brand)", opacity: 0.15 }}
-            aria-hidden="true"
-          >
-            ℞
-          </span>
-          <div>
-            <h2
-              id="safety-heading"
-              className="font-display text-2xl sm:text-3xl font-bold text-ink"
-            >
-              How the safety system works
-            </h2>
-            <p className="text-ink-light mt-1 text-base sm:text-lg">
-              Three layers between your prescription and a missed risk.
-            </p>
-          </div>
-        </div>
-
-        <div className="rx-divider mb-10" />
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10 mb-14">
-          {/* Step 1 */}
-          <div>
-            <div
-              className="font-display text-4xl font-bold mb-3"
-              style={{ color: "var(--color-brand)", opacity: 0.3 }}
-            >
-              01
-            </div>
-            <h3 className="font-display text-lg font-semibold text-ink mb-2">
-              Explain
-            </h3>
-            <p className="text-ink-light text-sm leading-relaxed">
-              Decodes doctor handwriting and medical shorthand (SOS, OD, BD,
-              AC/PC) into plain, understandable language. Every field shows a
-              confidence score.
-            </p>
-          </div>
-
-          {/* Step 2 */}
-          <div>
-            <div
-              className="font-display text-4xl font-bold mb-3"
-              style={{ color: "var(--color-brand)", opacity: 0.3 }}
+      <div className="max-w-6xl mx-auto space-y-10">
+        {/* Section header */}
+        <div>
+          <div className="flex items-baseline gap-4 mb-6">
+            <span
+              className="font-display text-5xl sm:text-6xl font-bold select-none"
+              style={{ color: "var(--color-brand)", opacity: 0.15 }}
+              aria-hidden="true"
             >
               02
+            </span>
+            <div>
+              <h2
+                id="safety-heading"
+                className="font-display text-2xl sm:text-3xl font-bold text-ink"
+              >
+                Safety, grounding, and stated limits
+              </h2>
+              <p className="text-ink-light mt-1 text-base sm:text-lg">
+                Four automated checks between raw document text and your screen.
+              </p>
             </div>
-            <h3 className="font-display text-lg font-semibold text-ink mb-2">
-              Inform
-            </h3>
-            <p className="text-ink-light text-sm leading-relaxed">
-              Provides evidence-based medication information retrieved from
-              trusted medical knowledge bases.
-              {/* TODO: Name specific knowledge sources when confirmed (e.g., DrugBank, DailyMed, WHO Essential Medicines List) */}
-            </p>
           </div>
-
-          {/* Step 3 */}
-          <div>
-            <div
-              className="font-display text-4xl font-bold mb-3"
-              style={{ color: "var(--color-brand)", opacity: 0.3 }}
-            >
-              03
-            </div>
-            <h3 className="font-display text-lg font-semibold text-ink mb-2">
-              Guide
-            </h3>
-            <p className="text-ink-light text-sm leading-relaxed">
-              Alerts you to potential risks based on your medical profile.
-              Always recommends consulting your healthcare provider.
-            </p>
-          </div>
+          <div className="rx-divider" />
         </div>
 
-        {/* Realistic interaction warning — pharmacist's note style */}
+        {/* 4 Guardrail Layers */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {SAFEGUARD_LAYERS.map((layer) => (
+            <div
+              key={layer.num}
+              className="rounded-xl border border-border bg-white p-5 flex flex-col gap-2"
+            >
+              <div
+                className="font-display text-2xl font-bold"
+                style={{ color: "var(--color-brand)", opacity: 0.25 }}
+              >
+                {layer.num}
+              </div>
+              <h3 className="font-display text-base font-semibold text-ink">
+                {layer.title}
+              </h3>
+              <p className="text-ink-light text-xs sm:text-sm leading-relaxed">
+                {layer.body}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {/* Interactive / stated system limits disclosure */}
+        <CapabilitiesPanel />
+
+        {/* Rule-first safety triage example */}
         <div
-          className="rounded-lg border p-5 sm:p-6"
+          className="rounded-xl border p-5 sm:p-6"
           style={{
             borderColor: "var(--color-signal)",
             backgroundColor: "var(--color-signal-light)",
           }}
           role="alert"
-          aria-label="Example drug interaction warning"
+          aria-label="Example drug interaction and safety triage warning"
         >
           <div className="flex items-start gap-3">
             <svg
@@ -117,26 +115,21 @@ export function SafetySection() {
                 strokeLinecap="round"
               />
             </svg>
-            <div>
+            <div className="space-y-1">
               <p
-                className="font-semibold text-sm mb-1"
+                className="font-semibold text-sm"
                 style={{ color: "var(--color-signal-dark)" }}
               >
-                Interaction flagged: Metformin + Pantoprazole
+                Verified Alert Example: Warfarin + Ibuprofen (Bleeding Risk)
               </p>
               <p
-                className="text-sm leading-relaxed"
-                style={{ color: "var(--color-signal)" }}
+                className="text-xs sm:text-sm leading-relaxed"
+                style={{ color: "var(--color-signal-dark)" }}
               >
-                Long-term use of Pantoprazole may reduce Vitamin B12 absorption,
-                which can worsen metformin-related B12 deficiency. Consider
-                periodic B12 monitoring. Consult your prescribing doctor.
-              </p>
-              <p
-                className="text-xs font-mono mt-2"
-                style={{ color: "var(--color-ink-muted)" }}
-              >
-                This is an example warning. Actual alerts depend on your profile.
+                Flagged only when both medicines meet the 75% OCR confidence
+                threshold or are manually confirmed. For personal dose changes,
+                MediScript AI refuses directives and routes you to your
+                prescribing doctor or pharmacist.
               </p>
             </div>
           </div>

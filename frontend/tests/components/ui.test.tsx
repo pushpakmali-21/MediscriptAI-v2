@@ -83,7 +83,7 @@ describe('UI Components', () => {
         onAppendMessage={() => {}}
       />
     )
-    expect(screen.getByText('Ask About This Document (Local Gemma RAG)')).toBeInTheDocument()
+    expect(screen.getByText('Ask About This Document')).toBeInTheDocument()
     expect(screen.getByText('What do the margins or invasion lines mean?')).toBeInTheDocument()
   })
 })

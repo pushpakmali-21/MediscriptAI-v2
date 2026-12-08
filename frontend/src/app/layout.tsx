@@ -33,15 +33,15 @@ const caveat = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: "MediScript AI — Your prescription, finally readable",
+    default: "MediScript AI — Local Medical Report & Prescription Explainer",
     template: "%s | MediScript AI",
   },
   description:
-    "Upload a handwritten prescription. Get structured medicines, dosages, and safety checks — with confidence scores. Not a substitute for professional medical advice.",
+    "Explain pathology biopsies, lab panels, imaging scans, and handwritten prescriptions in plain English — 100% locally via Ollama, verified medical RAG citations, and safety guardrails.",
   openGraph: {
-    title: "MediScript AI — Your prescription, finally readable",
+    title: "MediScript AI — Local Medical Report & Prescription Explainer",
     description:
-      "Upload a handwritten prescription. Get structured medicines, dosages, and safety checks — with confidence scores.",
+      "Plain-English explanations for medical reports and prescriptions with traceable document spans, verified source citations, and OCR safety gates.",
     type: "website",
     siteName: "MediScript AI",
     locale: "en_US",

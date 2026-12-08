@@ -99,7 +99,7 @@ export const ReportChatPanel: React.FC<ReportChatPanelProps> = ({
     <div className="flex flex-col rounded-xl border border-border bg-white shadow-xs">
       <div className="border-b border-border-light bg-paper-warm px-4 py-3">
         <h3 className="font-display text-base font-semibold text-ink">
-          Ask About This Document (Local Gemma RAG)
+          Ask About This Document
         </h3>
         <p className="text-xs text-ink-light">
           Answers stay on your device and cite local medical reference sources.
