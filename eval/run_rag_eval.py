@@ -20,7 +20,7 @@ import sys
 import time
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -463,7 +463,7 @@ def evaluate_rag_store(
 
     stats = store.stats()
     return {
-        "evaluated_at": datetime.now(timezone.utc).isoformat(),
+        "evaluated_at": datetime.now(UTC).isoformat(),
         "top_k": top_k,
         "kb_version": stats.get("kb_version"),
         "total_chunks": stats.get("total_chunks", 0),

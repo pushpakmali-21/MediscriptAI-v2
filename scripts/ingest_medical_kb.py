@@ -35,7 +35,7 @@ import re
 import sys
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -705,7 +705,7 @@ def compute_kb_content_hash(chunks: list[dict[str, Any]]) -> str:
 
 
 def build_kb_version(content_hash: str, timestamp: datetime | None = None) -> str:
-    ts = (timestamp or datetime.now(timezone.utc)).strftime("%Y%m%dT%H%M%SZ")
+    ts = (timestamp or datetime.now(UTC)).strftime("%Y%m%dT%H%M%SZ")
     return f"{ts}-{content_hash[:12]}"
 
 
@@ -751,7 +751,7 @@ def _save_checkpoint(
             {
                 "kb_content_hash": kb_content_hash,
                 "completed_ids": sorted(completed_ids),
-                "updated_at": datetime.now(timezone.utc).isoformat(),
+                "updated_at": datetime.now(UTC).isoformat(),
             }
         ),
         encoding="utf-8",

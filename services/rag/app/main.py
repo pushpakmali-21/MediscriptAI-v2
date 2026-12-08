@@ -8,7 +8,7 @@ import json
 import logging
 import os
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -128,7 +128,7 @@ async def admin_audit_middleware(request: Request, call_next):
     entry = {
         "who": actor,
         "client_host": client_host,
-        "when": datetime.now(timezone.utc).isoformat(),
+        "when": datetime.now(UTC).isoformat(),
         "action": f"{request.method} {request.url.path}",
         "status_code": response.status_code,
         "outcome": "allowed" if response.status_code < 400 else "rejected",

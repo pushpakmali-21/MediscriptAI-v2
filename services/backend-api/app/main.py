@@ -1196,7 +1196,7 @@ def _register_routes(application: FastAPI) -> None:
 
         try:
             return await asyncio.wait_for(_run(), timeout=timeout_seconds)
-        except asyncio.TimeoutError as exc:
+        except TimeoutError as exc:
             raise HTTPException(
                 status_code=status.HTTP_504_GATEWAY_TIMEOUT,
                 detail=f"Document processing exceeded {timeout_seconds}s timeout and was cancelled.",
@@ -1293,7 +1293,7 @@ def _register_routes(application: FastAPI) -> None:
                 ),
                 timeout=get_request_timeout_seconds(),
             )
-        except asyncio.TimeoutError as exc:
+        except TimeoutError as exc:
             raise HTTPException(
                 status_code=status.HTTP_504_GATEWAY_TIMEOUT,
                 detail="Chat processing timed out and was cancelled.",
@@ -1675,7 +1675,7 @@ def _register_routes(application: FastAPI) -> None:
 
         try:
             return await asyncio.wait_for(_run_extract(), timeout=timeout_seconds)
-        except asyncio.TimeoutError as exc:
+        except TimeoutError as exc:
             raise HTTPException(
                 status_code=status.HTTP_504_GATEWAY_TIMEOUT,
                 detail=f"Extraction exceeded {timeout_seconds}s timeout and was cancelled.",
