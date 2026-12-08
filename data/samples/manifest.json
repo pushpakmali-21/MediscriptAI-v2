@@ -8,7 +8,17 @@
       "data/samples/reports/pathology_oncology_01_thyroid_mass_consult.pdf",
       "data/samples/reports/pathology_oncology_01_thyroid_mass_consult.txt"
     ],
-    "description": "Thyroid mass diagnosed as papillary carcinoma.  The patient is a 16-year-old young lady with a history of thyroid mass that is now biopsy proven as papillary.  The pattern of miliary metastatic lesions in the chest is consistent with this diagnosis."
+    "description": "Thyroid mass diagnosed as papillary carcinoma.  The patient is a 16-year-old young lady with a history of thyroid mass that is now biopsy proven as papillary.  The pattern of miliary metastatic lesions in the chest is consistent with this diagnosis.",
+    "license": "CC0-1.0 / Public Domain (MTSamples anonymized medical transcriptions via harishnair04/mtsamples)",
+    "consent": "Public de-identified corpus; no direct patient consent required; scrubbed of residual dates/locations/clinician placeholders.",
+    "pii_audit": {
+      "names_removed": true,
+      "phone_numbers_removed": true,
+      "mrns_removed": true,
+      "barcodes_qr_checked": true,
+      "facility_letterheads_removed": true,
+      "exif_metadata_stripped": true
+    }
   },
   {
     "id": "pathology_oncology_02_thrombocytosis_followup",
@@ -19,7 +29,17 @@
       "data/samples/reports/pathology_oncology_02_thrombocytosis_followup.pdf",
       "data/samples/reports/pathology_oncology_02_thrombocytosis_followup.txt"
     ],
-    "description": "Essential thrombocytosis.  He underwent a bone marrow biopsy, which showed essential thrombocytosis.  His CBC has been very stable."
+    "description": "Essential thrombocytosis.  He underwent a bone marrow biopsy, which showed essential thrombocytosis.  His CBC has been very stable.",
+    "license": "CC0-1.0 / Public Domain (MTSamples anonymized medical transcriptions via harishnair04/mtsamples)",
+    "consent": "Public de-identified corpus; no direct patient consent required; scrubbed of residual dates/locations/clinician placeholders.",
+    "pii_audit": {
+      "names_removed": true,
+      "phone_numbers_removed": true,
+      "mrns_removed": true,
+      "barcodes_qr_checked": true,
+      "facility_letterheads_removed": true,
+      "exif_metadata_stripped": true
+    }
   },
   {
     "id": "pathology_oncology_03_thrombocytopenia_consult",
@@ -30,7 +50,17 @@
       "data/samples/reports/pathology_oncology_03_thrombocytopenia_consult.pdf",
       "data/samples/reports/pathology_oncology_03_thrombocytopenia_consult.txt"
     ],
-    "description": "Consultation for evaluation of thrombocytopenia."
+    "description": "Consultation for evaluation of thrombocytopenia.",
+    "license": "CC0-1.0 / Public Domain (MTSamples anonymized medical transcriptions via harishnair04/mtsamples)",
+    "consent": "Public de-identified corpus; no direct patient consent required; scrubbed of residual dates/locations/clinician placeholders.",
+    "pii_audit": {
+      "names_removed": true,
+      "phone_numbers_removed": true,
+      "mrns_removed": true,
+      "barcodes_qr_checked": true,
+      "facility_letterheads_removed": true,
+      "exif_metadata_stripped": true
+    }
   },
   {
     "id": "pathology_biopsy_04_immunohistochemical_study",
@@ -41,7 +71,17 @@
       "data/samples/reports/pathology_biopsy_04_immunohistochemical_study.pdf",
       "data/samples/reports/pathology_biopsy_04_immunohistochemical_study.txt"
     ],
-    "description": "Specimen - Lung, left lower lobe resection.  Sarcomatoid carcinoma with areas of pleomorphic/giant cell carcinoma and spindle cell carcinoma.  The tumor closely approaches the pleural surface but does not invade the pleura."
+    "description": "Specimen - Lung, left lower lobe resection.  Sarcomatoid carcinoma with areas of pleomorphic/giant cell carcinoma and spindle cell carcinoma.  The tumor closely approaches the pleural surface but does not invade the pleura.",
+    "license": "CC0-1.0 / Public Domain (MTSamples anonymized medical transcriptions via harishnair04/mtsamples)",
+    "consent": "Public de-identified corpus; no direct patient consent required; scrubbed of residual dates/locations/clinician placeholders.",
+    "pii_audit": {
+      "names_removed": true,
+      "phone_numbers_removed": true,
+      "mrns_removed": true,
+      "barcodes_qr_checked": true,
+      "facility_letterheads_removed": true,
+      "exif_metadata_stripped": true
+    }
   },
   {
     "id": "pathology_biopsy_05_pathology_prostate",
@@ -52,7 +92,17 @@
       "data/samples/reports/pathology_biopsy_05_pathology_prostate.pdf",
       "data/samples/reports/pathology_biopsy_05_pathology_prostate.txt"
     ],
-    "description": "Prostate adenocarcinoma and erectile dysfunction - Pathology report."
+    "description": "Prostate adenocarcinoma and erectile dysfunction - Pathology report.",
+    "license": "CC0-1.0 / Public Domain (MTSamples anonymized medical transcriptions via harishnair04/mtsamples)",
+    "consent": "Public de-identified corpus; no direct patient consent required; scrubbed of residual dates/locations/clinician placeholders.",
+    "pii_audit": {
+      "names_removed": true,
+      "phone_numbers_removed": true,
+      "mrns_removed": true,
+      "barcodes_qr_checked": true,
+      "facility_letterheads_removed": true,
+      "exif_metadata_stripped": true
+    }
   },
   {
     "id": "pathology_biopsy_06_pathology_ovarian_cyst",
@@ -63,7 +113,17 @@
       "data/samples/reports/pathology_biopsy_06_pathology_ovarian_cyst.pdf",
       "data/samples/reports/pathology_biopsy_06_pathology_ovarian_cyst.txt"
     ],
-    "description": "Specimen labeled \"right ovarian cyst\" is received fresh for frozen section."
+    "description": "Specimen labeled \"right ovarian cyst\" is received fresh for frozen section.",
+    "license": "CC0-1.0 / Public Domain (MTSamples anonymized medical transcriptions via harishnair04/mtsamples)",
+    "consent": "Public de-identified corpus; no direct patient consent required; scrubbed of residual dates/locations/clinician placeholders.",
+    "pii_audit": {
+      "names_removed": true,
+      "phone_numbers_removed": true,
+      "mrns_removed": true,
+      "barcodes_qr_checked": true,
+      "facility_letterheads_removed": true,
+      "exif_metadata_stripped": true
+    }
   },
   {
     "id": "radiology_07_ultrasound_scrotum",
@@ -74,7 +134,17 @@
       "data/samples/reports/radiology_07_ultrasound_scrotum.pdf",
       "data/samples/reports/radiology_07_ultrasound_scrotum.txt"
     ],
-    "description": "Ultrasound examination of the scrotum due to scrotal pain.  Duplex and color flow imaging as well as real time gray-scale imaging of the scrotum and testicles was performed."
+    "description": "Ultrasound examination of the scrotum due to scrotal pain.  Duplex and color flow imaging as well as real time gray-scale imaging of the scrotum and testicles was performed.",
+    "license": "CC0-1.0 / Public Domain (MTSamples anonymized medical transcriptions via harishnair04/mtsamples)",
+    "consent": "Public de-identified corpus; no direct patient consent required; scrubbed of residual dates/locations/clinician placeholders.",
+    "pii_audit": {
+      "names_removed": true,
+      "phone_numbers_removed": true,
+      "mrns_removed": true,
+      "barcodes_qr_checked": true,
+      "facility_letterheads_removed": true,
+      "exif_metadata_stripped": true
+    }
   },
   {
     "id": "radiology_08_x_ray_neck_soft_tissues",
@@ -85,7 +155,17 @@
       "data/samples/reports/radiology_08_x_ray_neck_soft_tissues.pdf",
       "data/samples/reports/radiology_08_x_ray_neck_soft_tissues.txt"
     ],
-    "description": "X-RAY of the soft tissues of the neck."
+    "description": "X-RAY of the soft tissues of the neck.",
+    "license": "CC0-1.0 / Public Domain (MTSamples anonymized medical transcriptions via harishnair04/mtsamples)",
+    "consent": "Public de-identified corpus; no direct patient consent required; scrubbed of residual dates/locations/clinician placeholders.",
+    "pii_audit": {
+      "names_removed": true,
+      "phone_numbers_removed": true,
+      "mrns_removed": true,
+      "barcodes_qr_checked": true,
+      "facility_letterheads_removed": true,
+      "exif_metadata_stripped": true
+    }
   },
   {
     "id": "radiology_09_ultrasound_ob_5",
@@ -96,7 +176,17 @@
       "data/samples/reports/radiology_09_ultrasound_ob_5.pdf",
       "data/samples/reports/radiology_09_ultrasound_ob_5.txt"
     ],
-    "description": "This is a 24-year-old pregnant patient to evaluate fetal weight and placental grade."
+    "description": "This is a 24-year-old pregnant patient to evaluate fetal weight and placental grade.",
+    "license": "CC0-1.0 / Public Domain (MTSamples anonymized medical transcriptions via harishnair04/mtsamples)",
+    "consent": "Public de-identified corpus; no direct patient consent required; scrubbed of residual dates/locations/clinician placeholders.",
+    "pii_audit": {
+      "names_removed": true,
+      "phone_numbers_removed": true,
+      "mrns_removed": true,
+      "barcodes_qr_checked": true,
+      "facility_letterheads_removed": true,
+      "exif_metadata_stripped": true
+    }
   },
   {
     "id": "rx_cardiac_diabetes_pad",
@@ -108,7 +198,17 @@
       "data/samples/prescriptions/rx_cardiac_diabetes_pad.txt",
       "data/samples/prescriptions/rx_cardiac_diabetes_pad_scanned.pdf"
     ],
-    "description": "Patient: [REDACTED]   Dx: Type 2 Diabetes, Hypertension"
+    "description": "Patient: [REDACTED]   Dx: Type 2 Diabetes, Hypertension",
+    "license": "CC0-1.0 (Project-authored synthetic non-clinical fixture)",
+    "consent": "100% synthetic fixture authored for testing; contains no real patient data.",
+    "pii_audit": {
+      "names_removed": true,
+      "phone_numbers_removed": true,
+      "mrns_removed": true,
+      "barcodes_qr_checked": true,
+      "facility_letterheads_removed": true,
+      "exif_metadata_stripped": true
+    }
   },
   {
     "id": "rx_infection_gastritis_pad",
@@ -119,7 +219,17 @@
       "data/samples/prescriptions/rx_infection_gastritis_pad.png",
       "data/samples/prescriptions/rx_infection_gastritis_pad.txt"
     ],
-    "description": "Patient: [REDACTED]   Allergies: None known"
+    "description": "Patient: [REDACTED]   Allergies: None known",
+    "license": "CC0-1.0 (Project-authored synthetic non-clinical fixture)",
+    "consent": "100% synthetic fixture authored for testing; contains no real patient data.",
+    "pii_audit": {
+      "names_removed": true,
+      "phone_numbers_removed": true,
+      "mrns_removed": true,
+      "barcodes_qr_checked": true,
+      "facility_letterheads_removed": true,
+      "exif_metadata_stripped": true
+    }
   },
   {
     "id": "rx_oncology_supportive_pad",
@@ -130,6 +240,16 @@
       "data/samples/prescriptions/rx_oncology_supportive_pad.png",
       "data/samples/prescriptions/rx_oncology_supportive_pad.txt"
     ],
-    "description": "Patient: [REDACTED]   Dx: ER+ Breast Carcinoma (Post-Surgery)"
+    "description": "Patient: [REDACTED]   Dx: ER+ Breast Carcinoma (Post-Surgery)",
+    "license": "CC0-1.0 (Project-authored synthetic non-clinical fixture)",
+    "consent": "100% synthetic fixture authored for testing; contains no real patient data.",
+    "pii_audit": {
+      "names_removed": true,
+      "phone_numbers_removed": true,
+      "mrns_removed": true,
+      "barcodes_qr_checked": true,
+      "facility_letterheads_removed": true,
+      "exif_metadata_stripped": true
+    }
   }
 ]

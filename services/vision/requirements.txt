@@ -7,3 +7,4 @@ numpy>=1.26.0
 easyocr>=1.7.1
 google-cloud-vision>=3.6.0
 pymupdf>=1.23.0
+pillow>=10.2.0

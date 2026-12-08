@@ -325,6 +325,7 @@ export default function ResultsPage() {
             <ReportChatPanel
               reportText={docText}
               documentType={reportResult?.document_type ?? "general_clinical"}
+              documentId={reportResult?.document_id ?? undefined}
               messages={chatHistory}
               onAppendMessage={appendChatMessage}
             />

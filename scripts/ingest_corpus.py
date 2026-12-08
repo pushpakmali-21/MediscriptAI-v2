@@ -67,7 +67,11 @@ def ingest_corpus(limit: int = 10):
 
     print(f"Created {len(all_chunks)} chunks. Sending to RAG service...")
 
-    response = requests.post(f"{RAG_API_URL}/ingest", json={"chunks": all_chunks})
+    admin_token = os.environ.get("ADMIN_API_TOKEN", "").strip()
+    headers = {"Authorization": f"Bearer {admin_token}"} if admin_token else {}
+    response = requests.post(
+        f"{RAG_API_URL}/ingest", json={"chunks": all_chunks}, headers=headers
+    )
     response.raise_for_status()
 
     print(f"Ingestion successful: {response.json()}")

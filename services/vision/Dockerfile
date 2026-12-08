@@ -16,8 +16,10 @@ WORKDIR /app
 COPY services/vision/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy shared schemas package
+# Copy shared schemas and common auth/validation modules
 COPY schemas/ ./schemas/
+COPY services/__init__.py ./services/__init__.py
+COPY services/common ./services/common/
 
 # Copy service code
 COPY services/vision/app ./app/

@@ -3,27 +3,27 @@
   "variant": "handwritten",
   "medications": [
     {
-      "brand_name": "Azee 500",
-      "generic_name": "Azithromycin",
-      "strength": "500mg",
+      "brand_name": "Norflox TZ",
+      "generic_name": "Norfloxacin and Tinidazole",
+      "strength": "400mg+600mg",
       "form": "Tab",
-      "dosage_shorthand": "OD",
+      "dosage_shorthand": "BD",
       "dosage_canonical": {
         "morning": "1",
         "afternoon": null,
         "evening": null,
-        "night": null,
+        "night": "1",
         "with_food": null,
         "as_needed": false,
-        "duration_days": 3
+        "duration_days": 5
       },
-      "duration": "x 3 days",
+      "duration": "x 5 days",
       "instructions": ""
     },
     {
-      "brand_name": "Combiflam",
-      "generic_name": "Ibuprofen and Paracetamol",
-      "strength": "400mg+325mg",
+      "brand_name": "Metformin",
+      "generic_name": "Metformin",
+      "strength": "500mg",
       "form": "Tab",
       "dosage_shorthand": "1-0-1",
       "dosage_canonical": {
@@ -33,24 +33,6 @@
         "night": "1",
         "with_food": "after",
         "as_needed": false,
-        "duration_days": 3
-      },
-      "duration": "x 3 days",
-      "instructions": "after food"
-    },
-    {
-      "brand_name": "Ecosprin 75",
-      "generic_name": "Aspirin",
-      "strength": "75mg",
-      "form": "Tab",
-      "dosage_shorthand": "OD",
-      "dosage_canonical": {
-        "morning": "1",
-        "afternoon": null,
-        "evening": null,
-        "night": null,
-        "with_food": "after",
-        "as_needed": false,
         "duration_days": null
       },
       "duration": "continue",
@@ -58,33 +40,28 @@
     }
   ],
   "diagnoses": [
-    "c/o allergic rhinitis",
-    "Dx: Allergic Rhinitis"
+    "Dx: Gastritis"
   ],
-  "general_notes": "",
+  "general_notes": "Review after 1 week",
   "raw_text_lines": [
-    "1. Tab. Azee 500 500mg",
-    "OD x 3 days",
-    "2. Tab. Combiflam 400mg+325mg",
-    "1-0-1 x 3 days (after food)",
-    "3. Tab. Ecosprin 75 75mg",
-    "OD continue (after food)"
+    "1. Tab. Norflox TZ 400mg+600mg",
+    "BD x 5 days",
+    "2. Tab. Metformin 500mg",
+    "1-0-1 continue (after food)"
   ],
   "rendered_lines": [
-    "Dr. S. Gupta, MBBS, DNB",
-    "Life Care Hospital, Bangalore",
-    "Reg No: KA/44556",
-    "Patient: Mrs. REDACTED / F / 47y",
-    "Date: 8/2/2026",
-    "c/o allergic rhinitis",
-    "Dx: Allergic Rhinitis",
+    "SYNTHETIC PRESCRIPTION FIXTURE",
+    "[FACILITY REDACTED]",
+    "[CLINICIAN REDACTED]",
+    "Patient: [PATIENT REDACTED] / M / Adult",
+    "Date: [DATE REDACTED]",
+    "Dx: Gastritis",
     "Rx",
-    "1. Tab. Azee 500 500mg",
-    "OD x 3 days",
-    "2. Tab. Combiflam 400mg+325mg",
-    "1-0-1 x 3 days (after food)",
-    "3. Tab. Ecosprin 75 75mg",
-    "OD continue (after food)",
-    "Dr. Signature"
+    "1. Tab. Norflox TZ 400mg+600mg",
+    "BD x 5 days",
+    "2. Tab. Metformin 500mg",
+    "1-0-1 continue (after food)",
+    "Review after 1 week",
+    "[SIGNATURE REDACTED]"
   ]
 }

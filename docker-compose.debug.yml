@@ -1,0 +1,26 @@
+# ==========================================
+# MediScript-AI — Local Debugging Port Override
+# Exposes internal service ports strictly on 127.0.0.1 ONLY.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.debug.yml up
+# ==========================================
+
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  redis:
+    ports:
+      - "127.0.0.1:6379:6379"
+
+  vision:
+    ports:
+      - "127.0.0.1:8001:8001"
+
+  extraction:
+    ports:
+      - "127.0.0.1:8002:8002"
+
+  rag:
+    ports:
+      - "127.0.0.1:8003:8003"

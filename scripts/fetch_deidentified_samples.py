@@ -101,15 +101,18 @@ def _render_rx_image_and_scanned_pdf(
         draw.text((55, y), text_line, fill=(25, 25, 35), font=font)
         y += 46
 
-    img.save(str(out_png), format="PNG")
+    clean_img = Image.new(img.mode, img.size)
+    clean_img.paste(img)
+    clean_img.save(str(out_png), format="PNG")
 
     if out_scanned_pdf is not None:
         buf = BytesIO()
-        img.save(buf, format="PNG")
+        clean_img.save(buf, format="PNG")
         doc = fitz.open()
         page = doc.new_page(width=width, height=height)
         page.insert_image(fitz.Rect(0, 0, width, height), stream=buf.getvalue())
-        doc.save(str(out_scanned_pdf))
+        doc.set_metadata({})
+        doc.save(str(out_scanned_pdf), clean=True, deflate=True)
 
 
 def fetch_mtsamples_reports(max_per_specialty: int = 3) -> list[dict[str, Any]]:
@@ -208,7 +211,7 @@ def build_samples() -> None:
         (
             "rx_cardiac_diabetes_pad",
             [
-                "CITY CLINIC [DE-IDENTIFIED SAMPLE RX] | Date: [REDACTED]",
+                "SYNTHETIC SAMPLE RX [DE-IDENTIFIED] | Date: [REDACTED]",
                 "Patient: [REDACTED]   Dx: Type 2 Diabetes, Hypertension",
                 "Rx:",
                 "1. Tab. Glycomet-GP 1mg   1-0-0 (Before Breakfast) x 30 days",

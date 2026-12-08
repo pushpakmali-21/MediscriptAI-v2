@@ -4,8 +4,25 @@ from io import BytesIO
 import pytest
 from app import main
 from app.main import _parse_gemini_json
-from fastapi import HTTPException, UploadFile
-from starlette.datastructures import Headers
+from PIL import Image
+
+
+def _make_valid_png_bytes() -> bytes:
+    buf = BytesIO()
+    Image.new("RGB", (64, 64), color=(255, 255, 255)).save(buf, format="PNG")
+    return buf.getvalue()
+
+
+async def _register_and_client_cookies(client) -> None:
+    resp = await client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "gemini_tester@example.com",
+            "password": "StrongPassword123!",
+            "name": "Gemini Tester",
+        },
+    )
+    assert resp.status_code == 201
 
 
 @pytest.mark.parametrize(
@@ -39,21 +56,54 @@ def test_parse_gemini_json_rejects_non_object():
 
 
 @pytest.mark.asyncio
+async def test_extract_prescription_legacy_requires_explicit_consent(monkeypatch):
+    from httpx import ASGITransport, AsyncClient
+
+    monkeypatch.setenv("USE_LOCAL_LLM", "false")
+    monkeypatch.setenv("USE_LEGACY_GEMINI", "true")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-api-key")
+    png_bytes = _make_valid_png_bytes()
+
+    async with AsyncClient(
+        transport=ASGITransport(app=main.app), base_url="https://test"
+    ) as client:
+        await _register_and_client_cookies(client)
+        resp = await client.post(
+            "/api/v1/extract",
+            files={"file": ("prescription.png", png_bytes, "image/png")},
+        )
+
+    assert resp.status_code == 403
+    assert "consent" in resp.json()["detail"].lower()
+
+
+@pytest.mark.asyncio
 async def test_extract_prescription_legacy_fails_without_key(monkeypatch):
+    from httpx import ASGITransport, AsyncClient
+
     monkeypatch.setenv("USE_LOCAL_LLM", "false")
     monkeypatch.setenv("USE_LEGACY_GEMINI", "true")
     monkeypatch.setenv("GEMINI_API_KEY", "")
-    upload = UploadFile(filename="prescription.png", file=BytesIO(b"image bytes"))
+    png_bytes = _make_valid_png_bytes()
 
-    with pytest.raises(HTTPException) as exc_info:
-        await main.extract_prescription(upload)
+    async with AsyncClient(
+        transport=ASGITransport(app=main.app), base_url="https://test"
+    ) as client:
+        await _register_and_client_cookies(client)
+        resp = await client.post(
+            "/api/v1/extract",
+            files={"file": ("prescription.png", png_bytes, "image/png")},
+            data={"gemini_consent": "true"},
+        )
 
-    assert exc_info.value.status_code == 503
-    assert "GEMINI_API_KEY" in exc_info.value.detail
+    assert resp.status_code == 503
+    assert "GEMINI_API_KEY" in resp.json()["detail"]
 
 
 @pytest.mark.asyncio
 async def test_extract_prescription_legacy_sends_image_to_gemini(monkeypatch):
+    from httpx import ASGITransport, AsyncClient
+
     calls = {}
 
     class FakeResponse:
@@ -88,22 +138,25 @@ async def test_extract_prescription_legacy_sends_image_to_gemini(monkeypatch):
     monkeypatch.setenv("USE_LEGACY_GEMINI", "true")
     monkeypatch.setenv("GEMINI_API_KEY", "test-api-key")
     monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    png_bytes = _make_valid_png_bytes()
 
-    upload = UploadFile(
-        filename="prescription.png",
-        file=BytesIO(b"uploaded image bytes"),
-        headers=Headers({"content-type": "image/png"}),
-    )
+    async with AsyncClient(
+        transport=ASGITransport(app=main.app), base_url="https://test"
+    ) as client:
+        await _register_and_client_cookies(client)
+        resp = await client.post(
+            "/api/v1/extract",
+            files={"file": ("prescription.png", png_bytes, "image/png")},
+            data={"gemini_consent": "true"},
+        )
 
-    body = await main.extract_prescription(upload)
-    if hasattr(body, "body"):
-        body = json.loads(body.body)
-
+    assert resp.status_code == 200
+    body = resp.json() if not hasattr(resp, "body") else json.loads(resp.body)
     assert calls["api_key"] == "test-api-key"
     assert calls["model_name"] == "gemini-3.6-flash"
     assert calls["contents"][0] == {
         "mime_type": "image/png",
-        "data": b"uploaded image bytes",
+        "data": png_bytes,
     }
     assert body["source"] == "gemini"
     assert body["medications"][0]["medicine_name"] == "TestMed"

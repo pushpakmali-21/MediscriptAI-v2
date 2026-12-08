@@ -16,6 +16,7 @@ import httpx
 
 from schemas.rag import RetrievedContextChunk
 from schemas.report import GlossaryTermExplanation
+from services.common.auth import internal_auth_headers
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +70,11 @@ async def retrieve_chunks(
     try:
         timeout = httpx.Timeout(8.0, connect=1.5)
         async with httpx.AsyncClient(timeout=timeout) as client:
-            resp = await client.post(f"{RAG_SERVICE_URL}/retrieve", json=payload)
+            resp = await client.post(
+                f"{RAG_SERVICE_URL}/retrieve",
+                json=payload,
+                headers=internal_auth_headers(),
+            )
             if resp.status_code == 200:
                 return resp.json().get("results", [])
     except httpx.RequestError:
@@ -90,6 +95,32 @@ async def retrieve_chunks(
     except (httpx.HTTPError, ValueError, RuntimeError, OSError) as exc:
         logger.warning("Direct FAISS retrieve failed: %s", exc)
         return []
+
+
+async def delete_document_vectors(doc_id: str) -> int:
+    """Delete any vector store entries associated with a deleted document ID."""
+    if not doc_id:
+        return 0
+    try:
+        timeout = httpx.Timeout(5.0, connect=1.5)
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            resp = await client.delete(
+                f"{RAG_SERVICE_URL}/documents/{doc_id}",
+                headers=internal_auth_headers(),
+            )
+            if resp.status_code == 200:
+                return int(resp.json().get("removed_chunks", 0))
+    except httpx.RequestError:
+        pass
+
+    store = _get_direct_faiss_store()
+    if store is None:
+        return 0
+    try:
+        return int(store.delete_by_document(doc_id))
+    except (RuntimeError, ValueError, OSError) as exc:
+        logger.warning("Direct FAISS delete_by_document failed: %s", exc)
+        return 0
 
 
 def format_rag_results(

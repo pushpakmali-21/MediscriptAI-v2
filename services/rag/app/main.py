@@ -2,15 +2,23 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from pydantic import BaseModel
+
+from services.common.auth import (
+    require_admin_auth,
+    require_internal_auth,
+    require_reset_enabled,
+)
 
 from .vector_store import VectorStore, get_vector_store
 
+logger = logging.getLogger(__name__)
 vector_store: VectorStore | None = None
 
 
@@ -43,13 +51,18 @@ def health_check() -> dict[str, Any]:
     }
 
 
-@app.get("/stats")
+@app.get("/stats", dependencies=[Depends(require_internal_auth)])
 def get_stats() -> dict[str, Any]:
     return ensure_vector_store().stats()
 
 
-@app.post("/reset")
-def reset_store() -> dict[str, str]:
+@app.post(
+    "/reset",
+    dependencies=[Depends(require_reset_enabled), Depends(require_admin_auth)],
+)
+def reset_store(request: Request) -> dict[str, str]:
+    client_host = request.client.host if request.client else "unknown"
+    logger.warning("Authorized /reset executed from %s", client_host)
     ensure_vector_store().reset()
     return {"status": "reset"}
 
@@ -72,7 +85,7 @@ class RetrieveResponse(BaseModel):
     reason: str | None = None
 
 
-@app.post("/ingest")
+@app.post("/ingest", dependencies=[Depends(require_admin_auth)])
 def ingest_documents(req: IngestRequest) -> dict[str, Any]:
     try:
         added = ensure_vector_store().ingest(req.chunks)
@@ -88,7 +101,11 @@ def ingest_documents(req: IngestRequest) -> dict[str, Any]:
         ) from exc
 
 
-@app.post("/retrieve", response_model=RetrieveResponse)
+@app.post(
+    "/retrieve",
+    response_model=RetrieveResponse,
+    dependencies=[Depends(require_internal_auth)],
+)
 def retrieve_documents(req: RetrieveRequest) -> RetrieveResponse:
     try:
         store = ensure_vector_store()
@@ -114,3 +131,9 @@ def retrieve_documents(req: RetrieveRequest) -> RetrieveResponse:
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to retrieve: {exc!s}",
         ) from exc
+
+
+@app.delete("/documents/{doc_id}", dependencies=[Depends(require_internal_auth)])
+def delete_document_vectors(doc_id: str) -> dict[str, Any]:
+    removed = ensure_vector_store().delete_by_document(doc_id)
+    return {"status": "deleted", "document_id": doc_id, "removed_chunks": removed}

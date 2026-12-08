@@ -1,3 +1,5 @@
+import type { AuthUserInfo, UserProfile } from "@/store/useUserStore";
+
 export interface ExtractedMedication {
   medicine_name?: string;
   dosage?: string;
@@ -21,6 +23,7 @@ export interface ExtractedMedication {
 }
 
 export interface PrescriptionExtraction {
+  document_id?: string | null;
   status: string;
   source?: string;
   medications: ExtractedMedication[];
@@ -69,6 +72,7 @@ export interface SafetyAlertItem {
 
 export interface ReportExplainResult {
   status: string;
+  document_id?: string | null;
   source: string;
   model: string;
   document_type: DocumentCategory;
@@ -112,6 +116,48 @@ export interface BackendHealthStatus {
   };
 }
 
+export interface DocumentSummaryItem {
+  id: string;
+  document_type: DocumentCategory;
+  extraction_method: string;
+  page_count: number;
+  text_preview: string;
+  medications_count: number;
+  created_at: string;
+  expires_at: string;
+}
+
+export interface DocumentDetailResponse {
+  document: {
+    id: string;
+    document_type: DocumentCategory;
+    extraction_method: string;
+    page_count: number;
+    text_preview: string;
+    extracted_text: string;
+    explanation: string;
+    medications: ExtractedMedication[];
+    diagnoses: string[];
+    safety_alerts: SafetyAlertItem[];
+    glossary_terms: GlossaryTermExplanation[];
+    retrieved_sources: RetrievedSourceChunk[];
+    created_at: string;
+    expires_at: string;
+  };
+  chat_history: Array<{
+    id: string;
+    role: "user" | "assistant";
+    content: string;
+    safety_tier?: SafetyTier;
+    retrieved_sources?: RetrievedSourceChunk[];
+  }>;
+}
+
+export interface AuthSessionPayload {
+  user: AuthUserInfo;
+  profile: UserProfile;
+}
+
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api"
 ).replace(/\/+$/, "");
@@ -152,6 +198,23 @@ function isPrescriptionExtraction(
   );
 }
 
+function mapApiProfileToStore(raw: unknown): UserProfile {
+  const obj = isRecord(raw) ? raw : {};
+  return {
+    name: typeof obj.name === "string" ? obj.name : "",
+    age: typeof obj.age === "string" ? obj.age : "",
+    weight: typeof obj.weight === "string" ? obj.weight : "",
+    allergies: Array.isArray(obj.allergies) ? obj.allergies.map(String) : [],
+    chronicConditions: Array.isArray(obj.chronic_conditions)
+      ? obj.chronic_conditions.map(String)
+      : [],
+    currentMedicines: Array.isArray(obj.current_medications)
+      ? obj.current_medications.map(String)
+      : [],
+    pregnancyFlag: Boolean(obj.pregnancy_flag),
+  };
+}
+
 const fetchWithTimeout = async (
   url: string,
   options: RequestInit,
@@ -163,6 +226,7 @@ const fetchWithTimeout = async (
   try {
     const response = await fetch(url, {
       ...options,
+      credentials: "include",
       signal: controller.signal,
     });
     clearTimeout(id);
@@ -176,6 +240,26 @@ const fetchWithTimeout = async (
   }
 };
 
+async function fetchWithAuthRetry(
+  url: string,
+  options: RequestInit,
+  timeoutMs = 120000,
+): Promise<Response> {
+  const first = await fetchWithTimeout(url, options, timeoutMs);
+  if (first.status !== 401) {
+    return first;
+  }
+  const refreshed = await fetchWithTimeout(
+    `${API_BASE_URL}/v1/auth/refresh`,
+    { method: "POST" },
+    10000,
+  ).catch(() => null);
+  if (refreshed && refreshed.ok) {
+    return fetchWithTimeout(url, options, timeoutMs);
+  }
+  return first;
+}
+
 async function extractErrorDetail(
   response: Response,
   fallback: string,
@@ -188,21 +272,177 @@ async function extractErrorDetail(
   return `${fallback} (${response.status})`;
 }
 
+// ── Authentication & Profile APIs ─────────────────────────────
+export async function registerUser(params: {
+  name: string;
+  email: string;
+  password: string;
+}): Promise<AuthUserInfo> {
+  const response = await fetchWithTimeout(
+    `${API_BASE_URL}/v1/auth/register`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+    },
+    15000,
+  );
+  if (!response.ok) {
+    throw new Error(await extractErrorDetail(response, "Registration failed"));
+  }
+  const data = (await response.json()) as { user: AuthUserInfo };
+  return data.user;
+}
+
+export async function loginUser(params: {
+  email: string;
+  password: string;
+}): Promise<AuthUserInfo> {
+  const response = await fetchWithTimeout(
+    `${API_BASE_URL}/v1/auth/login`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+    },
+    15000,
+  );
+  if (!response.ok) {
+    throw new Error(await extractErrorDetail(response, "Login failed"));
+  }
+  const data = (await response.json()) as { user: AuthUserInfo };
+  return data.user;
+}
+
+export async function logoutUser(): Promise<void> {
+  await fetchWithTimeout(
+    `${API_BASE_URL}/v1/auth/logout`,
+    { method: "POST" },
+    10000,
+  ).catch(() => null);
+}
+
+export async function fetchCurrentUser(): Promise<AuthSessionPayload | null> {
+  try {
+    const response = await fetchWithAuthRetry(
+      `${API_BASE_URL}/v1/auth/me`,
+      { method: "GET" },
+      10000,
+    );
+    if (!response.ok) return null;
+    const body = (await response.json()) as {
+      user: AuthUserInfo;
+      profile?: unknown;
+    };
+    return {
+      user: body.user,
+      profile: mapApiProfileToStore(body.profile),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function updateMedicalProfile(
+  profile: UserProfile,
+): Promise<UserProfile> {
+  const response = await fetchWithAuthRetry(
+    `${API_BASE_URL}/v1/profile`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: profile.name,
+        age: profile.age,
+        weight: profile.weight,
+        allergies: profile.allergies,
+        chronic_conditions: profile.chronicConditions,
+        current_medications: profile.currentMedicines,
+        pregnancy_flag: Boolean(profile.pregnancyFlag),
+      }),
+    },
+    15000,
+  );
+  if (!response.ok) {
+    throw new Error(await extractErrorDetail(response, "Failed to save profile"));
+  }
+  const data = (await response.json()) as { profile: unknown };
+  return mapApiProfileToStore(data.profile);
+}
+
+export async function fetchDocumentHistory(): Promise<DocumentSummaryItem[]> {
+  const response = await fetchWithAuthRetry(
+    `${API_BASE_URL}/v1/documents`,
+    { method: "GET" },
+    15000,
+  );
+  if (!response.ok) {
+    throw new Error(
+      await extractErrorDetail(response, "Failed to load document history"),
+    );
+  }
+  const data = (await response.json()) as { documents?: DocumentSummaryItem[] };
+  return data.documents ?? [];
+}
+
+export async function fetchDocumentDetail(
+  docId: string,
+): Promise<DocumentDetailResponse> {
+  const response = await fetchWithAuthRetry(
+    `${API_BASE_URL}/v1/documents/${encodeURIComponent(docId)}`,
+    { method: "GET" },
+    15000,
+  );
+  if (!response.ok) {
+    throw new Error(await extractErrorDetail(response, "Failed to load document"));
+  }
+  return (await response.json()) as DocumentDetailResponse;
+}
+
+export async function deleteDocument(docId: string): Promise<void> {
+  const response = await fetchWithAuthRetry(
+    `${API_BASE_URL}/v1/documents/${encodeURIComponent(docId)}`,
+    { method: "DELETE" },
+    15000,
+  );
+  if (!response.ok) {
+    throw new Error(
+      await extractErrorDetail(response, "Failed to delete document"),
+    );
+  }
+}
+
+export async function deleteAccount(): Promise<void> {
+  const response = await fetchWithAuthRetry(
+    `${API_BASE_URL}/v1/me`,
+    { method: "DELETE" },
+    15000,
+  );
+  if (!response.ok) {
+    throw new Error(
+      await extractErrorDetail(response, "Failed to delete account"),
+    );
+  }
+}
+
+// ── Document Analysis & Chat APIs ─────────────────────────────
 export async function extractPrescription(
   file: File,
   useVlm = true,
+  geminiConsent = false,
 ): Promise<PrescriptionExtraction> {
   const formData = new FormData();
   formData.append("file", file);
   formData.append("use_vlm", String(useVlm));
+  formData.append("gemini_consent", String(geminiConsent));
 
-  const response = await fetchWithTimeout(
+  const response = await fetchWithAuthRetry(
     `${API_BASE_URL}/v1/extract`,
     {
       method: "POST",
       body: formData,
     },
-    120000,
+    180000,
   );
 
   if (!response.ok) {
@@ -236,7 +476,7 @@ export async function explainMedicalDocument(params: {
   }
   formData.append("use_vlm", String(params.useVlm ?? true));
 
-  const response = await fetchWithTimeout(
+  const response = await fetchWithAuthRetry(
     `${API_BASE_URL}/v1/explain-report`,
     {
       method: "POST",
@@ -262,9 +502,10 @@ export async function askReportFollowup(params: {
   question: string;
   reportText: string;
   documentType: string;
+  documentId?: string | null;
   history: ReportChatMessage[];
 }): Promise<ReportChatResult> {
-  const response = await fetchWithTimeout(
+  const response = await fetchWithAuthRetry(
     `${API_BASE_URL}/v1/chat`,
     {
       method: "POST",
@@ -273,13 +514,14 @@ export async function askReportFollowup(params: {
         question: params.question,
         report_text: params.reportText,
         document_type: params.documentType,
+        document_id: params.documentId ?? null,
         history: params.history.map((m) => ({
           role: m.role,
           content: m.content,
         })),
       }),
     },
-    120000,
+    180000,
   );
 
   if (!response.ok) {

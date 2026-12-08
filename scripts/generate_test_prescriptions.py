@@ -388,10 +388,10 @@ MEDICATION_BANK: list[MedicationTemplate] = [
 ]
 
 DOCTOR_HEADERS = [
-    "Dr. R. Sharma, MBBS, MD\nCity Hospital, Mumbai\nReg No: MH/12345",
-    "Dr. Priya Patel, MBBS\nApollo Clinic, Pune\nReg No: MH/67890",
-    "Dr. A. Kumar, MBBS, MS\nGeneral Hospital, Delhi\nReg No: DL/11223",
-    "Dr. S. Gupta, MBBS, DNB\nLife Care Hospital, Bangalore\nReg No: KA/44556",
+    "SYNTHETIC PRESCRIPTION FIXTURE\n[FACILITY REDACTED]\n[CLINICIAN REDACTED]",
+    "DE-IDENTIFIED TEST PRESCRIPTION\n[FACILITY REDACTED]\n[CLINICIAN REDACTED]",
+    "SYNTHETIC RX SAMPLE (NON-CLINICAL)\n[FACILITY REDACTED]\n[CLINICIAN REDACTED]",
+    "DE-IDENTIFIED SAMPLE PAD\n[FACILITY REDACTED]\n[CLINICIAN REDACTED]",
 ]
 
 DIAGNOSIS_TEMPLATES = [
@@ -433,8 +433,8 @@ def compose_prescriptions(count: int, seed: int) -> list[PrescriptionTemplate]:
             PrescriptionTemplate(
                 rx_id=rx_id,
                 doctor_header=rng.choice(DOCTOR_HEADERS),
-                patient_line=f"Patient: {'Mr.' if rng.random() > 0.5 else 'Mrs.'} {'REDACTED'} / {'M' if rng.random() > 0.5 else 'F'} / {rng.randint(18, 75)}y",
-                date_line=f"Date: {rng.randint(1, 28)}/{rng.randint(1, 12)}/2026",
+                patient_line=f"Patient: [PATIENT REDACTED] / {'M' if rng.random() > 0.5 else 'F'} / Adult",
+                date_line="Date: [DATE REDACTED]",
                 diagnosis_lines=rng.choice(DIAGNOSIS_TEMPLATES),
                 medications=meds,
                 notes=rng.choice(
@@ -523,7 +523,10 @@ def render_prescription(rx: PrescriptionTemplate) -> tuple[Image.Image, dict[str
     # Signature placeholder
     y = PAGE_HEIGHT - 100
     draw.text(
-        (PAGE_WIDTH - 220, y), "Dr. Signature", fill=(150, 150, 150), font=font_small
+        (PAGE_WIDTH - 240, y),
+        "[SIGNATURE REDACTED]",
+        fill=(150, 150, 150),
+        font=font_small,
     )
 
     # Build rendered_lines: ALL text written onto the image in top-to-bottom
@@ -541,7 +544,7 @@ def render_prescription(rx: PrescriptionTemplate) -> tuple[Image.Image, dict[str
     rendered_lines.extend(med_lines_text)
     if rx.notes:
         rendered_lines.append(rx.notes.strip())
-    rendered_lines.append("Dr. Signature")
+    rendered_lines.append("[SIGNATURE REDACTED]")
 
     # Build gold label
     gold_label = {
@@ -630,9 +633,11 @@ def main():
         if rx.variant == "noisy":
             img = apply_noise(img, rng)
 
-        # Save image
+        # Save image with stripped metadata/EXIF
         img_path = SYNTHETIC_DIR / f"{rx.rx_id}.png"
-        img.save(str(img_path), "PNG")
+        clean_img = Image.new(img.mode, img.size)
+        clean_img.paste(img)
+        clean_img.save(str(img_path), "PNG")
 
         # Save gold label
         gold_path = GOLD_DIR / f"{rx.rx_id}.json"

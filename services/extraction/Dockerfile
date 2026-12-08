@@ -12,6 +12,8 @@ COPY services/extraction/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY schemas/ ./schemas/
+COPY services/__init__.py ./services/__init__.py
+COPY services/common ./services/common/
 COPY services/extraction/app ./app/
 
 ENV PYTHONPATH=/app

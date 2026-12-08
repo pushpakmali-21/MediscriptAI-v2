@@ -147,11 +147,11 @@ export function Footer() {
               className="text-sm leading-relaxed"
               style={{ color: "var(--color-ink-light)" }}
             >
-              Uploaded prescriptions are processed in-memory and not stored
-              permanently. Medical profiles are stored locally in your browser.
-              No health data is shared with third parties.
+              Processing runs locally by default. Original uploaded files are
+              deleted immediately after extraction; encrypted profile, extracted
+              summaries, and chat history are retained under our D2 policy until
+              expiry or deletion.
             </p>
-            {/* TODO: Update data handling statement with actual retention/deletion policy when backend storage is finalized */}
           </div>
         </div>
 

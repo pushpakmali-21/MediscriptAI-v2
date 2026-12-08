@@ -3,88 +3,109 @@
   "variant": "handwritten",
   "medications": [
     {
-      "brand_name": "Crocin Advance",
-      "generic_name": "Paracetamol",
-      "strength": "500mg",
+      "brand_name": "Norflox TZ",
+      "generic_name": "Norfloxacin and Tinidazole",
+      "strength": "400mg+600mg",
       "form": "Tab",
-      "dosage_shorthand": "SOS",
-      "dosage_canonical": {
-        "morning": null,
-        "afternoon": null,
-        "evening": null,
-        "night": null,
-        "with_food": null,
-        "as_needed": true,
-        "duration_days": null
-      },
-      "duration": "",
-      "instructions": "if fever > 100F"
-    },
-    {
-      "brand_name": "Amoxicillin",
-      "generic_name": "Amoxicillin",
-      "strength": "250mg/5ml",
-      "form": "Syr",
-      "dosage_shorthand": "TDS",
+      "dosage_shorthand": "BD",
       "dosage_canonical": {
         "morning": "1",
-        "afternoon": "1",
+        "afternoon": null,
         "evening": null,
         "night": "1",
-        "with_food": "after",
+        "with_food": null,
         "as_needed": false,
         "duration_days": 5
       },
       "duration": "x 5 days",
-      "instructions": "5ml after food"
+      "instructions": ""
     },
     {
-      "brand_name": "Pan 40",
-      "generic_name": "Pantoprazole",
-      "strength": "40mg",
+      "brand_name": "Shelcal 500",
+      "generic_name": "Calcium Carbonate and Vitamin D3",
+      "strength": "500mg",
       "form": "Tab",
       "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": null,
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": 30
+      },
+      "duration": "x 1 month",
+      "instructions": "at bedtime"
+    },
+    {
+      "brand_name": "Monocef 500",
+      "generic_name": "Ceftriaxone",
+      "strength": "500mg",
+      "form": "Inj",
+      "dosage_shorthand": "BD",
       "dosage_canonical": {
         "morning": "1",
         "afternoon": null,
         "evening": null,
-        "night": null,
+        "night": "1",
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 5
+      },
+      "duration": "x 5 days",
+      "instructions": "IV"
+    },
+    {
+      "brand_name": "Rantac 150",
+      "generic_name": "Ranitidine",
+      "strength": "150mg",
+      "form": "Tab",
+      "dosage_shorthand": "BD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
         "with_food": "before",
         "as_needed": false,
-        "duration_days": 14
+        "duration_days": 7
       },
-      "duration": "x 2 weeks",
+      "duration": "x 7 days",
       "instructions": "before food"
     }
   ],
   "diagnoses": [
-    "c/o fever, cough x 3 days",
-    "Dx: URTI"
+    "Dx: Gastritis"
   ],
-  "general_notes": "",
+  "general_notes": "Follow up in 2 weeks",
   "raw_text_lines": [
-    "1. Tab. Crocin Advance 500mg",
-    "SOS (if fever > 100F)",
-    "2. Syr. Amoxicillin 250mg/5ml",
-    "TDS x 5 days (5ml after food)",
-    "3. Tab. Pan 40 40mg",
-    "OD x 2 weeks (before food)"
+    "1. Tab. Norflox TZ 400mg+600mg",
+    "BD x 5 days",
+    "2. Tab. Shelcal 500 500mg",
+    "OD x 1 month (at bedtime)",
+    "3. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)",
+    "4. Tab. Rantac 150 150mg",
+    "BD x 7 days (before food)"
   ],
   "rendered_lines": [
-    "Dr. R. Sharma, MBBS, MD",
-    "City Hospital, Mumbai",
-    "Reg No: MH/12345",
-    "Patient: Mr. REDACTED / F / 25y",
-    "Date: 12/5/2026",
-    "c/o fever, cough x 3 days",
-    "Dx: URTI",
+    "DE-IDENTIFIED SAMPLE PAD",
+    "[FACILITY REDACTED]",
+    "[CLINICIAN REDACTED]",
+    "Patient: [PATIENT REDACTED] / F / Adult",
+    "Date: [DATE REDACTED]",
+    "Dx: Gastritis",
     "Rx",
-    "1. Tab. Crocin Advance 500mg",
-    "SOS (if fever > 100F)",
-    "2. Syr. Amoxicillin 250mg/5ml",
-    "TDS x 5 days (5ml after food)",
-    "3. Tab. Pan 40 40mg",
-    "OD x 2 weeks (before food)",
-    "Dr. Signature"
+    "1. Tab. Norflox TZ 400mg+600mg",
+    "BD x 5 days",
+    "2. Tab. Shelcal 500 500mg",
+    "OD x 1 month (at bedtime)",
+    "3. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)",
+    "4. Tab. Rantac 150 150mg",
+    "BD x 7 days (before food)",
+    "Follow up in 2 weeks",
+    "[SIGNATURE REDACTED]"
   ]
 }

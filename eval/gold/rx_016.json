@@ -3,6 +3,24 @@
   "variant": "handwritten",
   "medications": [
     {
+      "brand_name": "Amoxicillin",
+      "generic_name": "Amoxicillin",
+      "strength": "250mg/5ml",
+      "form": "Syr",
+      "dosage_shorthand": "TDS",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": "1",
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": 5
+      },
+      "duration": "x 5 days",
+      "instructions": "5ml after food"
+    },
+    {
       "brand_name": "Montair LC",
       "generic_name": "Montelukast and Levocetirizine",
       "strength": "10mg+5mg",
@@ -19,24 +37,6 @@
       },
       "duration": "x 2 weeks",
       "instructions": "at bedtime"
-    },
-    {
-      "brand_name": "Combiflam",
-      "generic_name": "Ibuprofen and Paracetamol",
-      "strength": "400mg+325mg",
-      "form": "Tab",
-      "dosage_shorthand": "1-0-1",
-      "dosage_canonical": {
-        "morning": "1",
-        "afternoon": null,
-        "evening": null,
-        "night": "1",
-        "with_food": "after",
-        "as_needed": false,
-        "duration_days": 3
-      },
-      "duration": "x 3 days",
-      "instructions": "after food"
     },
     {
       "brand_name": "Crocin Advance",
@@ -57,9 +57,9 @@
       "instructions": "if fever > 100F"
     },
     {
-      "brand_name": "Metformin",
-      "generic_name": "Metformin",
-      "strength": "500mg",
+      "brand_name": "Augmentin 625",
+      "generic_name": "Amoxicillin and Clavulanate Potassium",
+      "strength": "625mg",
       "form": "Tab",
       "dosage_shorthand": "1-0-1",
       "dosage_canonical": {
@@ -69,67 +69,44 @@
         "night": "1",
         "with_food": "after",
         "as_needed": false,
-        "duration_days": null
+        "duration_days": 7
       },
-      "duration": "continue",
-      "instructions": "after food"
-    },
-    {
-      "brand_name": "Ecosprin 75",
-      "generic_name": "Aspirin",
-      "strength": "75mg",
-      "form": "Tab",
-      "dosage_shorthand": "OD",
-      "dosage_canonical": {
-        "morning": "1",
-        "afternoon": null,
-        "evening": null,
-        "night": null,
-        "with_food": "after",
-        "as_needed": false,
-        "duration_days": null
-      },
-      "duration": "continue",
+      "duration": "x 7 days",
       "instructions": "after food"
     }
   ],
   "diagnoses": [
-    "c/o fever, cough x 3 days",
-    "Dx: URTI"
+    "c/o allergic rhinitis",
+    "Dx: Allergic Rhinitis"
   ],
-  "general_notes": "Review after 1 week",
+  "general_notes": "",
   "raw_text_lines": [
-    "1. Tab. Montair LC 10mg+5mg",
+    "1. Syr. Amoxicillin 250mg/5ml",
+    "TDS x 5 days (5ml after food)",
+    "2. Tab. Montair LC 10mg+5mg",
     "HS x 2 weeks (at bedtime)",
-    "2. Tab. Combiflam 400mg+325mg",
-    "1-0-1 x 3 days (after food)",
     "3. Tab. Crocin Advance 500mg",
     "SOS (if fever > 100F)",
-    "4. Tab. Metformin 500mg",
-    "1-0-1 continue (after food)",
-    "5. Tab. Ecosprin 75 75mg",
-    "OD continue (after food)"
+    "4. Tab. Augmentin 625 625mg",
+    "1-0-1 x 7 days (after food)"
   ],
   "rendered_lines": [
-    "Dr. S. Gupta, MBBS, DNB",
-    "Life Care Hospital, Bangalore",
-    "Reg No: KA/44556",
-    "Patient: Mrs. REDACTED / F / 39y",
-    "Date: 1/10/2026",
-    "c/o fever, cough x 3 days",
-    "Dx: URTI",
+    "SYNTHETIC RX SAMPLE (NON-CLINICAL)",
+    "[FACILITY REDACTED]",
+    "[CLINICIAN REDACTED]",
+    "Patient: [PATIENT REDACTED] / F / Adult",
+    "Date: [DATE REDACTED]",
+    "c/o allergic rhinitis",
+    "Dx: Allergic Rhinitis",
     "Rx",
-    "1. Tab. Montair LC 10mg+5mg",
+    "1. Syr. Amoxicillin 250mg/5ml",
+    "TDS x 5 days (5ml after food)",
+    "2. Tab. Montair LC 10mg+5mg",
     "HS x 2 weeks (at bedtime)",
-    "2. Tab. Combiflam 400mg+325mg",
-    "1-0-1 x 3 days (after food)",
     "3. Tab. Crocin Advance 500mg",
     "SOS (if fever > 100F)",
-    "4. Tab. Metformin 500mg",
-    "1-0-1 continue (after food)",
-    "5. Tab. Ecosprin 75 75mg",
-    "OD continue (after food)",
-    "Review after 1 week",
-    "Dr. Signature"
+    "4. Tab. Augmentin 625 625mg",
+    "1-0-1 x 7 days (after food)",
+    "[SIGNATURE REDACTED]"
   ]
 }

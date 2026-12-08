@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useUserStore } from "@/store/useUserStore";
+import { usePrescriptionStore } from "@/store/usePrescriptionStore";
+import { fetchCurrentUser, logoutUser } from "@/lib/api";
 import { useState, useEffect, useRef } from "react";
 
 const NAV_LINKS = [
@@ -13,10 +15,41 @@ const NAV_LINKS = [
 
 export function Header() {
   const pathname = usePathname();
-  const { isAuthenticated, profile, logout } = useUserStore();
+  const router = useRouter();
+  const {
+    isAuthenticated,
+    isAuthChecked,
+    user,
+    profile,
+    setAuth,
+    setAuthChecked,
+    setProfile,
+    logout,
+  } = useUserStore();
+  const clearExtraction = usePrescriptionStore((state) => state.clearExtraction);
+
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
+
+  // Hydrate authenticated session from HttpOnly cookie on first mount
+  useEffect(() => {
+    if (isAuthChecked) return;
+    let cancelled = false;
+    fetchCurrentUser().then((session) => {
+      if (cancelled) return;
+      if (session) {
+        setAuth(true, session.user);
+        setProfile(session.profile);
+      } else {
+        setAuth(false, null);
+        setAuthChecked(true);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthChecked, setAuth, setAuthChecked, setProfile]);
 
   // Close profile menu on outside click
   useEffect(() => {
@@ -32,12 +65,7 @@ export function Header() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  function closeMenus() {
-    setIsMobileOpen(false);
-    setIsProfileOpen(false);
-  }
-
-  // Close mobile menu on escape
+  // Close menus on escape
   useEffect(() => {
     function handleEscape(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -48,6 +76,17 @@ export function Header() {
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
   }, []);
+
+  const handleLogout = async () => {
+    setIsProfileOpen(false);
+    setIsMobileOpen(false);
+    await logoutUser();
+    logout();
+    clearExtraction();
+    router.push("/login");
+  };
+
+  const displayName = profile?.name || user?.name || user?.email || "User";
 
   return (
     <header
@@ -103,7 +142,6 @@ export function Header() {
                 href={link.href}
                 aria-current={isActive ? "page" : undefined}
                 className="relative px-3 py-1.5 text-sm font-medium rounded-md transition-colors"
-                onClick={closeMenus}
                 style={{
                   color: isActive
                     ? "var(--color-brand-dark)"
@@ -111,17 +149,6 @@ export function Header() {
                   backgroundColor: isActive
                     ? "var(--color-brand-light)"
                     : "transparent",
-                }}
-                onMouseEnter={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.backgroundColor =
-                      "var(--color-paper-warm)";
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.backgroundColor = "transparent";
-                  }
                 }}
               >
                 {link.label}
@@ -153,13 +180,13 @@ export function Header() {
                     color: "var(--color-brand)",
                   }}
                 >
-                  {profile?.name?.charAt(0).toUpperCase() ?? "U"}
+                  {displayName.charAt(0).toUpperCase()}
                 </span>
                 <span
                   className="text-sm font-medium hidden lg:inline"
                   style={{ color: "var(--color-ink)" }}
                 >
-                  {profile?.name ?? "User"}
+                  {displayName}
                 </span>
               </button>
 
@@ -174,33 +201,19 @@ export function Header() {
                 >
                   <Link
                     href="/profile"
-                    className="block px-3 py-2 text-sm transition-colors"
+                    onClick={() => setIsProfileOpen(false)}
+                    className="block px-3 py-2 text-sm transition-colors hover:bg-[var(--color-paper-warm)]"
                     style={{ color: "var(--color-ink-light)" }}
                     role="menuitem"
-                    onClick={closeMenus}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor =
-                        "var(--color-paper-warm)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = "transparent";
-                    }}
                   >
                     Medical Profile
                   </Link>
                   <button
                     type="button"
-                    onClick={logout}
-                    className="block w-full text-left px-3 py-2 text-sm transition-colors"
+                    onClick={handleLogout}
+                    className="block w-full text-left px-3 py-2 text-sm transition-colors hover:bg-[var(--color-signal-light)]"
                     style={{ color: "var(--color-signal)" }}
                     role="menuitem"
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor =
-                        "var(--color-signal-light)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = "transparent";
-                    }}
                   >
                     Log out
                   </button>
@@ -211,16 +224,8 @@ export function Header() {
             <div className="flex items-center gap-2">
               <Link
                 href="/login"
-                className="px-3 py-1.5 text-sm font-medium rounded-md transition-colors"
-                onClick={closeMenus}
+                className="px-3 py-1.5 text-sm font-medium rounded-md transition-colors hover:bg-[var(--color-paper-warm)]"
                 style={{ color: "var(--color-ink-light)" }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor =
-                    "var(--color-paper-warm)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = "transparent";
-                }}
               >
                 Log in
               </Link>
@@ -232,7 +237,6 @@ export function Header() {
                   backgroundColor: "var(--color-brand)",
                   borderColor: "var(--color-brand-dark)",
                 }}
-                onClick={closeMenus}
               >
                 Register
               </Link>
@@ -298,9 +302,9 @@ export function Header() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  onClick={() => setIsMobileOpen(false)}
                   aria-current={isActive ? "page" : undefined}
                   className="px-3 py-2.5 text-sm font-medium rounded-md"
-                  onClick={closeMenus}
                   style={{
                     color: isActive
                       ? "var(--color-brand-dark)"
@@ -325,15 +329,15 @@ export function Header() {
             <div className="flex flex-col gap-1">
               <Link
                 href="/profile"
+                onClick={() => setIsMobileOpen(false)}
                 className="px-3 py-2.5 text-sm font-medium rounded-md"
                 style={{ color: "var(--color-ink-light)" }}
-                onClick={closeMenus}
               >
                 Medical Profile
               </Link>
               <button
                 type="button"
-                onClick={logout}
+                onClick={handleLogout}
                 className="px-3 py-2.5 text-sm font-medium rounded-md text-left"
                 style={{ color: "var(--color-signal)" }}
               >
@@ -344,23 +348,23 @@ export function Header() {
             <div className="flex flex-col gap-2 mt-1">
               <Link
                 href="/login"
+                onClick={() => setIsMobileOpen(false)}
                 className="px-3 py-2.5 text-sm font-medium rounded-md text-center border"
                 style={{
                   color: "var(--color-ink-light)",
                   borderColor: "var(--color-border)",
                 }}
-                onClick={closeMenus}
               >
                 Log in
               </Link>
               <Link
                 href="/register"
+                onClick={() => setIsMobileOpen(false)}
                 className="px-3 py-2.5 text-sm font-medium rounded-md text-center"
                 style={{
                   color: "white",
                   backgroundColor: "var(--color-brand)",
                 }}
-                onClick={closeMenus}
               >
                 Register
               </Link>

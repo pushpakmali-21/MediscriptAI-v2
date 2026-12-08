@@ -40,6 +40,7 @@ const SUGGESTED_QUESTIONS: Record<DocumentCategory, string[]> = {
 export interface ReportChatPanelProps {
   reportText: string;
   documentType: DocumentCategory;
+  documentId?: string | null;
   messages: ReportChatMessage[];
   onAppendMessage: (msg: ReportChatMessage) => void;
 }
@@ -47,6 +48,7 @@ export interface ReportChatPanelProps {
 export const ReportChatPanel: React.FC<ReportChatPanelProps> = ({
   reportText,
   documentType,
+  documentId,
   messages,
   onAppendMessage,
 }) => {
@@ -72,6 +74,7 @@ export const ReportChatPanel: React.FC<ReportChatPanelProps> = ({
         question,
         reportText,
         documentType,
+        documentId,
         history: [...messages, userMessage],
       });
       onAppendMessage({

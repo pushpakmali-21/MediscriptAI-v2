@@ -2,15 +2,25 @@
 
 from __future__ import annotations
 
-import os
 from contextlib import asynccontextmanager
 from typing import Any
 
 import cv2
-import fitz  # PyMuPDF
 import numpy as np
-from fastapi import FastAPI, HTTPException, UploadFile, status
+import pymupdf
+from fastapi import Depends, FastAPI, HTTPException, UploadFile, status
 from pydantic import BaseModel
+
+from services.common.auth import require_internal_auth
+from services.common.upload_validator import (
+    BodySizeLimitMiddleware,
+    UploadValidationError,
+    get_max_document_pages,
+    read_upload_limited,
+    staged_temp_file,
+    upload_validation_exception_handler,
+    validate_upload_bytes,
+)
 
 from .engine import OCREngine, VisionAPIError, get_ocr_engine
 
@@ -31,6 +41,8 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Vision OCR Service", lifespan=lifespan)
+app.add_middleware(BodySizeLimitMiddleware)
+app.add_exception_handler(UploadValidationError, upload_validation_exception_handler)
 
 
 @app.get("/health")
@@ -64,34 +76,54 @@ def preprocess_image(image_bytes: bytes) -> bytes:
     return encoded_img.tobytes()
 
 
-@app.post("/ocr", response_model=OCRResponse)
+@app.post(
+    "/ocr",
+    response_model=OCRResponse,
+    dependencies=[Depends(require_internal_auth)],
+)
 async def perform_ocr(file: UploadFile) -> OCRResponse:
-    if file.content_type not in ["image/jpeg", "image/png", "application/pdf"]:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Invalid file type. Only JPEG, PNG, and PDF are supported.",
-        )
-
-    file_bytes = await file.read()
-    max_pages = int(os.environ.get("MAX_OCR_PAGES", "15"))
+    file_bytes = await read_upload_limited(file)
+    kind = validate_upload_bytes(
+        file_bytes,
+        allow_plain_text=False,
+        filename=file.filename or "",
+    )
+    max_pages = get_max_document_pages()
 
     page_images: list[bytes] = []
-    if file.content_type == "application/pdf":
-        try:
-            doc = fitz.open(stream=file_bytes, filetype="pdf")
-            if len(doc) == 0:
-                raise ValueError("Empty PDF")
-            for page_idx in range(min(len(doc), max_pages)):
-                page = doc.load_page(page_idx)
-                pix = page.get_pixmap(matrix=fitz.Matrix(2, 2))
-                page_images.append(pix.tobytes("png"))
-        except (ValueError, RuntimeError) as exc:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=f"Failed to process PDF: {exc!s}",
-            ) from exc
-    else:
-        page_images.append(file_bytes)
+    with staged_temp_file(file_bytes, kind) as temp_path:
+        if kind == "pdf":
+            doc = None
+            try:
+                doc = pymupdf.open(str(temp_path), filetype="pdf")
+                if len(doc) == 0:
+                    raise UploadValidationError(
+                        status.HTTP_422_UNPROCESSABLE_CONTENT,
+                        "ZERO_PAGE_PDF",
+                        "PDF document contains zero pages.",
+                    )
+                if len(doc) > max_pages:
+                    raise UploadValidationError(
+                        status.HTTP_422_UNPROCESSABLE_CONTENT,
+                        "PAGE_LIMIT_EXCEEDED",
+                        f"PDF exceeds page limit of {max_pages}.",
+                    )
+                for page_idx in range(len(doc)):
+                    page = doc.load_page(page_idx)
+                    pix = page.get_pixmap(matrix=pymupdf.Matrix(2, 2))
+                    page_images.append(pix.tobytes("png"))
+            except UploadValidationError:
+                raise
+            except (ValueError, RuntimeError, OSError) as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=f"Failed to process PDF: {exc!s}",
+                ) from exc
+            finally:
+                if doc is not None:
+                    doc.close()
+        else:
+            page_images.append(temp_path.read_bytes())
 
     engine = ensure_ocr_engine()
     all_lines: list[dict[str, Any]] = []
@@ -102,7 +134,7 @@ async def perform_ocr(file: UploadFile) -> OCRResponse:
             processed_bytes = preprocess_image(raw_page_bytes)
         except (ValueError, cv2.error) as exc:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=f"Failed to preprocess image: {exc!s}",
             ) from exc
 

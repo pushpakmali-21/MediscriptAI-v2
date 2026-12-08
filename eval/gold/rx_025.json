@@ -3,10 +3,64 @@
   "variant": "noisy",
   "medications": [
     {
-      "brand_name": "Monocef 500",
-      "generic_name": "Ceftriaxone",
+      "brand_name": "Azee 500",
+      "generic_name": "Azithromycin",
       "strength": "500mg",
-      "form": "Inj",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": null,
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 3
+      },
+      "duration": "x 3 days",
+      "instructions": ""
+    },
+    {
+      "brand_name": "Ecosprin 75",
+      "generic_name": "Aspirin",
+      "strength": "75mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": null,
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": null
+      },
+      "duration": "continue",
+      "instructions": "after food"
+    },
+    {
+      "brand_name": "Pan 40",
+      "generic_name": "Pantoprazole",
+      "strength": "40mg",
+      "form": "Tab",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": null,
+        "with_food": "before",
+        "as_needed": false,
+        "duration_days": 14
+      },
+      "duration": "x 2 weeks",
+      "instructions": "before food"
+    },
+    {
+      "brand_name": "Norflox TZ",
+      "generic_name": "Norfloxacin and Tinidazole",
+      "strength": "400mg+600mg",
+      "form": "Tab",
       "dosage_shorthand": "BD",
       "dosage_canonical": {
         "morning": "1",
@@ -18,52 +72,64 @@
         "duration_days": 5
       },
       "duration": "x 5 days",
-      "instructions": "IV"
+      "instructions": ""
     },
     {
-      "brand_name": "Montair LC",
-      "generic_name": "Montelukast and Levocetirizine",
-      "strength": "10mg+5mg",
+      "brand_name": "Shelcal 500",
+      "generic_name": "Calcium Carbonate and Vitamin D3",
+      "strength": "500mg",
       "form": "Tab",
-      "dosage_shorthand": "HS",
+      "dosage_shorthand": "OD",
       "dosage_canonical": {
         "morning": null,
         "afternoon": null,
         "evening": null,
         "night": "1",
-        "with_food": null,
+        "with_food": "after",
         "as_needed": false,
-        "duration_days": 14
+        "duration_days": 30
       },
-      "duration": "x 2 weeks",
+      "duration": "x 1 month",
       "instructions": "at bedtime"
     }
   ],
   "diagnoses": [
-    "c/o body ache, headache",
-    "Dx: Viral Fever"
+    "c/o allergic rhinitis",
+    "Dx: Allergic Rhinitis"
   ],
   "general_notes": "Follow up in 2 weeks",
   "raw_text_lines": [
-    "1. Inj. Monocef 500 500mg",
-    "BD x 5 days (IV)",
-    "2. Tab. Montair LC 10mg+5mg",
-    "HS x 2 weeks (at bedtime)"
+    "1. Tab. Azee 500 500mg",
+    "OD x 3 days",
+    "2. Tab. Ecosprin 75 75mg",
+    "OD continue (after food)",
+    "3. Tab. Pan 40 40mg",
+    "OD x 2 weeks (before food)",
+    "4. Tab. Norflox TZ 400mg+600mg",
+    "BD x 5 days",
+    "5. Tab. Shelcal 500 500mg",
+    "OD x 1 month (at bedtime)"
   ],
   "rendered_lines": [
-    "Dr. A. Kumar, MBBS, MS",
-    "General Hospital, Delhi",
-    "Reg No: DL/11223",
-    "Patient: Mr. REDACTED / F / 63y",
-    "Date: 11/4/2026",
-    "c/o body ache, headache",
-    "Dx: Viral Fever",
+    "DE-IDENTIFIED SAMPLE PAD",
+    "[FACILITY REDACTED]",
+    "[CLINICIAN REDACTED]",
+    "Patient: [PATIENT REDACTED] / F / Adult",
+    "Date: [DATE REDACTED]",
+    "c/o allergic rhinitis",
+    "Dx: Allergic Rhinitis",
     "Rx",
-    "1. Inj. Monocef 500 500mg",
-    "BD x 5 days (IV)",
-    "2. Tab. Montair LC 10mg+5mg",
-    "HS x 2 weeks (at bedtime)",
+    "1. Tab. Azee 500 500mg",
+    "OD x 3 days",
+    "2. Tab. Ecosprin 75 75mg",
+    "OD continue (after food)",
+    "3. Tab. Pan 40 40mg",
+    "OD x 2 weeks (before food)",
+    "4. Tab. Norflox TZ 400mg+600mg",
+    "BD x 5 days",
+    "5. Tab. Shelcal 500 500mg",
+    "OD x 1 month (at bedtime)",
     "Follow up in 2 weeks",
-    "Dr. Signature"
+    "[SIGNATURE REDACTED]"
   ]
 }

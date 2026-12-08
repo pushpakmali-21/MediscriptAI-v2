@@ -1,36 +1,108 @@
 "use client";
 
-import { useUserStore } from '@/store/useUserStore';
-import Link from 'next/link';
-import { useIsHydrated } from '@/hooks/useIsHydrated';
-import { ButtonLink, Button } from '@/components/ui/Button';
-import { DosageDots } from '@/components/ui/DosageDots';
+import { useUserStore } from "@/store/useUserStore";
+import { usePrescriptionStore } from "@/store/usePrescriptionStore";
+import {
+  deleteDocument,
+  fetchDocumentDetail,
+  fetchDocumentHistory,
+  type DocumentSummaryItem,
+} from "@/lib/api";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ButtonLink, Button } from "@/components/ui/Button";
 
 export default function DashboardPage() {
-  const { profile } = useUserStore();
-  const isHydrated = useIsHydrated();
+  const { profile, user } = useUserStore();
+  const setReportResult = usePrescriptionStore((state) => state.setReportResult);
+  const router = useRouter();
 
-  // Mock data for the dashboard
-  const currentMedicines = [
-    { name: 'Metformin 500mg', schedule: '1-0-1', nextDose: '8:00 PM (After Food)', takenToday: true },
-    { name: 'Atorvastatin 10mg', schedule: '0-0-1', nextDose: '9:30 PM', takenToday: false },
-    { name: 'Vitamin D3', schedule: '0-0-0', extra: 'Once weekly', nextDose: 'Sunday', takenToday: false },
-  ];
+  const [documents, setDocuments] = useState<DocumentSummaryItem[]>([]);
+  const [isLoadingDocs, setIsLoadingDocs] = useState(true);
+  const [docError, setDocError] = useState<string | null>(null);
 
-  const recentVisits = [
-    { date: 'Oct 1, 2026', doctor: 'Dr. Sharma', specialty: 'Endocrinology' },
-    { date: 'Sep 15, 2026', doctor: 'Dr. Patel', specialty: 'Cardiology' },
-  ];
+  useEffect(() => {
+    let cancelled = false;
+    fetchDocumentHistory()
+      .then((items) => {
+        if (!cancelled) {
+          setDocuments(items);
+          setIsLoadingDocs(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setDocError(
+            err instanceof Error ? err.message : "Could not load documents.",
+          );
+          setIsLoadingDocs(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  if (!isHydrated) return null; // Avoid hydration mismatch
+  const handleOpenDocument = async (docId: string) => {
+    setDocError(null);
+    try {
+      const detail = await fetchDocumentDetail(docId);
+      setReportResult(
+        {
+          status: "success",
+          document_id: detail.document.id,
+          source: "stored_history",
+          model: "local",
+          document_type: detail.document.document_type,
+          extraction_method: detail.document.extraction_method,
+          page_count: detail.document.page_count,
+          text_preview: detail.document.text_preview,
+          extracted_text: detail.document.extracted_text,
+          explanation: detail.document.explanation,
+          glossary_terms: detail.document.glossary_terms,
+          retrieved_sources: detail.document.retrieved_sources,
+          medications: detail.document.medications,
+          diagnoses: detail.document.diagnoses,
+          safety_alerts: detail.document.safety_alerts,
+          disclaimer:
+            "This educational summary does not constitute medical advice.",
+        },
+        null,
+        null,
+      );
+      router.push(`/results/${docId}`);
+    } catch (err) {
+      setDocError(err instanceof Error ? err.message : "Could not open document.");
+    }
+  };
+
+  const handleDeleteDocument = async (docId: string) => {
+    setDocError(null);
+    try {
+      await deleteDocument(docId);
+      setDocuments((prev) => prev.filter((d) => d.id !== docId));
+    } catch (err) {
+      setDocError(
+        err instanceof Error ? err.message : "Failed to delete document.",
+      );
+    }
+  };
+
+  const displayName = profile?.name || user?.name || user?.email || "User";
 
   return (
     <div className="flex-1 bg-[var(--color-paper)] px-4 py-8 sm:py-12">
       <div className="max-w-6xl mx-auto">
         <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--color-border-light)] pb-6">
           <div>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-ink mb-2">Health Dashboard</h1>
-            <p className="text-ink-light">Welcome back, {profile?.name || 'User'}. Here is your medical overview.</p>
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-ink mb-2">
+              Health Dashboard
+            </h1>
+            <p className="text-ink-light">
+              Welcome back, {displayName}. Review your encrypted document
+              summaries and profile.
+            </p>
           </div>
           <ButtonLink href="/scan" variant="primary">
             New Scan
@@ -38,110 +110,134 @@ export default function DashboardPage() {
         </header>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left Column: Current Meds & Timeline */}
+          {/* Left Column: Stored Document History */}
           <div className="lg:col-span-2 flex flex-col gap-8">
             <section className="bg-white p-6 sm:p-8 rounded-xl shadow-sm border border-[var(--color-border)]">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="font-display text-xl font-bold text-ink">
-                  Current Medications
+                  Document History
                 </h2>
-                <Link href="/timeline" className="text-sm font-semibold text-brand hover:underline">View Timeline</Link>
+                <Link
+                  href="/scan"
+                  className="text-sm font-semibold text-brand hover:underline"
+                >
+                  Analyze Document
+                </Link>
               </div>
-              
-              <div className="grid gap-4">
-                {currentMedicines.map((med, idx) => (
-                  <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-lg border border-[var(--color-border-light)] bg-[var(--color-paper-warm)] gap-4">
-                    <div className="flex items-start gap-4">
-                      <div className={`mt-1 shrink-0 w-3 h-3 rounded-full ${med.takenToday ? 'bg-[var(--color-success)]' : 'bg-[var(--color-border)]'}`} aria-hidden="true" />
-                      <div>
-                        <h3 className="font-display font-semibold text-ink text-lg mb-1">{med.name}</h3>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-2">
-                          {med.schedule !== '0-0-0' ? (
-                            <DosageDots pattern={med.schedule} size="sm" showLabels={true} />
-                          ) : (
-                            <span className="text-xs font-mono text-ink-muted">{med.extra}</span>
-                          )}
+
+              {docError && (
+                <div
+                  role="alert"
+                  className="mb-4 rounded-md border border-signal bg-signal-light p-3 text-sm text-signal-dark"
+                >
+                  {docError}
+                </div>
+              )}
+
+              {isLoadingDocs ? (
+                <p className="text-sm text-ink-muted">
+                  Loading your stored document summaries...
+                </p>
+              ) : documents.length === 0 ? (
+                <div className="rounded-lg border border-[var(--color-border-light)] bg-[var(--color-paper-warm)] p-6 text-center">
+                  <p className="text-sm text-ink-light mb-3">
+                    No documents analyzed yet. Original files are never stored;
+                    only your extracted summaries are kept until retention expiry
+                    or manual deletion.
+                  </p>
+                  <ButtonLink href="/scan" variant="secondary" size="sm">
+                    Upload First Document
+                  </ButtonLink>
+                </div>
+              ) : (
+                <div className="grid gap-4">
+                  {documents.map((doc) => (
+                    <div
+                      key={doc.id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-lg border border-[var(--color-border-light)] bg-[var(--color-paper-warm)] gap-4"
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold uppercase tracking-wide px-2 py-0.5 rounded bg-brand-light text-brand-dark">
+                            {doc.document_type.replace("_", " ")}
+                          </span>
+                          <span className="text-xs font-mono text-ink-muted">
+                            {doc.page_count} page(s) ·{" "}
+                            {new Date(doc.created_at).toLocaleDateString()}
+                          </span>
                         </div>
-                        <p className="text-sm font-medium text-ink-light">
-                          <span className="text-ink-muted mr-1">Next dose:</span> {med.nextDose}
+                        <p className="text-sm text-ink line-clamp-2">
+                          {doc.text_preview}
                         </p>
                       </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => handleOpenDocument(doc.id)}
+                        >
+                          View
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteDocument(doc.id)}
+                        >
+                          Delete
+                        </Button>
+                      </div>
                     </div>
-                    <Button 
-                      variant={med.takenToday ? "secondary" : "primary"}
-                      size="sm"
-                      className="sm:w-auto w-full"
-                    >
-                      {med.takenToday ? 'Taken' : 'Mark Taken'}
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section className="bg-white p-6 sm:p-8 rounded-xl shadow-sm border border-[var(--color-border)]">
-               <h2 className="font-display text-xl font-bold text-ink mb-6">
-                  Safety & Interactions
-               </h2>
-               
-               <div className="p-4 rounded-lg border border-[var(--color-success)] bg-[var(--color-success-light)] text-[var(--color-success)] flex items-start gap-3">
-                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 mt-0.5">
-                   <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                   <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                 </svg>
-                 <div>
-                   <h4 className="font-semibold mb-1">No active interactions detected</h4>
-                   <p className="text-sm opacity-90 leading-relaxed">Your current medication profile looks safe based on your known allergies and conditions. Always consult your doctor for medical advice.</p>
-                 </div>
-               </div>
+                  ))}
+                </div>
+              )}
             </section>
           </div>
 
-          {/* Right Column: Profile Summary & History */}
+          {/* Right Column: Profile Summary */}
           <div className="flex flex-col gap-8">
             <section className="bg-[var(--color-brand)] p-6 sm:p-8 rounded-xl shadow-md text-white border border-[var(--color-brand-dark)]">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="font-display text-xl font-bold">
                   Medical Profile
                 </h2>
-                <Link href="/profile" className="text-brand-light hover:text-white text-sm font-medium transition-colors">Edit</Link>
+                <Link
+                  href="/profile"
+                  className="text-brand-light hover:text-white text-sm font-medium transition-colors"
+                >
+                  Edit
+                </Link>
               </div>
-              
+
               <div className="space-y-4 text-sm">
                 <div className="flex justify-between border-b border-white/20 pb-2">
-                  <span className="text-brand-light">Age / Sex</span>
-                  <span className="font-medium font-mono">{profile?.age || '28'} / M</span>
+                  <span className="text-brand-light">Age</span>
+                  <span className="font-medium font-mono">
+                    {profile?.age || "—"}
+                  </span>
                 </div>
                 <div className="flex justify-between border-b border-white/20 pb-2">
                   <span className="text-brand-light">Weight</span>
-                  <span className="font-medium font-mono">{profile?.weight || '70'} kg</span>
+                  <span className="font-medium font-mono">
+                    {profile?.weight ? `${profile.weight} kg` : "—"}
+                  </span>
                 </div>
                 <div className="flex justify-between border-b border-white/20 pb-2">
                   <span className="text-brand-light">Allergies</span>
-                  <span className="font-medium">{profile?.allergies?.length ? profile.allergies.join(', ') : 'None'}</span>
+                  <span className="font-medium">
+                    {profile?.allergies?.length
+                      ? profile.allergies.join(", ")
+                      : "None"}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-brand-light">Conditions</span>
-                  <span className="font-medium">{profile?.chronicConditions?.length ? profile.chronicConditions.join(', ') : 'None'}</span>
+                  <span className="font-medium">
+                    {profile?.chronicConditions?.length
+                      ? profile.chronicConditions.join(", ")
+                      : "None"}
+                  </span>
                 </div>
               </div>
-            </section>
-
-            <section className="bg-white p-6 sm:p-8 rounded-xl shadow-sm border border-[var(--color-border)]">
-              <h2 className="font-display text-xl font-bold text-ink mb-6">
-                Recent Visits
-              </h2>
-              <div className="space-y-5">
-                {recentVisits.map((visit, idx) => (
-                  <div key={idx} className="flex flex-col gap-1 border-l-[3px] border-[var(--color-brand)] pl-4 py-1">
-                    <span className="text-sm font-semibold text-ink">{visit.doctor} <span className="text-ink-muted font-normal">({visit.specialty})</span></span>
-                    <span className="text-xs text-ink-light font-mono mt-1">{visit.date}</span>
-                  </div>
-                ))}
-              </div>
-              <Button variant="secondary" className="w-full mt-6">
-                View All History
-              </Button>
             </section>
           </div>
         </div>

@@ -1,4 +1,4 @@
-CITY CLINIC [DE-IDENTIFIED SAMPLE RX] | Date: [REDACTED]
+SYNTHETIC SAMPLE RX [DE-IDENTIFIED] | Date: [REDACTED]
 Patient: [REDACTED]   Dx: Type 2 Diabetes, Hypertension
 Rx:
 1. Tab. Glycomet-GP 1mg   1-0-0 (Before Breakfast) x 30 days

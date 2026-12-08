@@ -1,23 +1,31 @@
 # ==========================================
-# MediScript-AI — Docker Compose (Local Offline Stack)
-# Brings up: backend-api · vision · extraction · rag · postgres · redis
-# Connects to host Ollama on http://host.docker.internal:11434
-# Usage: docker compose up --build
+# MediScript-AI — Docker Compose (Hardened Network Isolation)
+# Internal network (internal: true): postgres, redis, vision, extraction, rag
+# Public network: backend-api, frontend
+# Internal service ports (5432, 6379, 8001-8003) are NOT exposed to host.
+# Use `docker compose -f docker-compose.yml -f docker-compose.debug.yml up`
+# for localhost-only debugging ports.
 # ==========================================
 
-services:
+networks:
+  internal_net:
+    driver: bridge
+    internal: true
+  public_net:
+    driver: bridge
 
-  # ── Infrastructure ────────────────────────────────────────────
+services:
+  # ── Infrastructure (Internal Only) ────────────────────────────
   postgres:
     image: postgres:16-alpine
     container_name: mediscript_postgres
     restart: unless-stopped
+    networks:
+      - internal_net
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-mediscript}
       POSTGRES_USER: ${POSTGRES_USER:-mediscript}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mediscript_dev}
-    ports:
-      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -30,27 +38,32 @@ services:
     image: redis:7-alpine
     container_name: mediscript_redis
     restart: unless-stopped
+    networks:
+      - internal_net
     command: redis-server --save "" --appendonly no
-    ports:
-      - "6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 3s
       retries: 5
 
-  # ── Microservices ─────────────────────────────────────────────
+  # ── Microservices (Internal Only) ─────────────────────────────
   vision:
     build:
       context: .
       dockerfile: services/vision/Dockerfile
     container_name: mediscript_vision
     restart: unless-stopped
-    ports:
-      - "8001:8001"
+    networks:
+      - internal_net
     environment:
       PYTHONPATH: /app
+      ENV: ${ENV:-production}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN (32+ random bytes)}
       OCR_ENGINE: ${OCR_ENGINE:-hybrid}
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-15728640}
+      MAX_DOCUMENT_PAGES: ${MAX_DOCUMENT_PAGES:-15}
+      MAX_IMAGE_PIXELS: ${MAX_IMAGE_PIXELS:-25000000}
       OLLAMA_URL: http://host.docker.internal:11434
       OLLAMA_VLM_MODEL: ${OLLAMA_VLM_MODEL:-qwen3.5:4b}
     extra_hosts:
@@ -68,10 +81,12 @@ services:
       dockerfile: services/extraction/Dockerfile
     container_name: mediscript_extraction
     restart: unless-stopped
-    ports:
-      - "8002:8002"
+    networks:
+      - internal_net
     environment:
       PYTHONPATH: /app
+      ENV: ${ENV:-production}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN (32+ random bytes)}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
       interval: 15s
@@ -85,10 +100,14 @@ services:
       dockerfile: services/rag/Dockerfile
     container_name: mediscript_rag
     restart: unless-stopped
-    ports:
-      - "8003:8003"
+    networks:
+      - internal_net
     environment:
       PYTHONPATH: /app
+      ENV: ${ENV:-production}
+      ALLOW_RESET: ${ALLOW_RESET:-false}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN (32+ random bytes)}
+      ADMIN_API_TOKEN: ${ADMIN_API_TOKEN:?Set ADMIN_API_TOKEN (32+ random bytes)}
       EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-ollama}
       OLLAMA_URL: http://host.docker.internal:11434
       OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
@@ -104,16 +123,35 @@ services:
       start_period: 10s
       retries: 3
 
+  # ── Public Gateway & Frontend ─────────────────────────────────
   backend-api:
     build:
       context: .
       dockerfile: services/backend-api/Dockerfile
     container_name: mediscript_backend
     restart: unless-stopped
+    networks:
+      - internal_net
+      - public_net
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       PYTHONPATH: /app
+      ENV: ${ENV:-production}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mediscript}:${POSTGRES_PASSWORD:-mediscript_dev}@postgres:5432/${POSTGRES_DB:-mediscript}
+      REDIS_URL: redis://redis:6379/0
+      RATELIMIT_STORAGE_URI: redis://redis:6379/1
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN (32+ random bytes)}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY (32+ random bytes)}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?Set DATA_ENCRYPTION_KEY (32+ random bytes)}
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      ENABLE_RETENTION_SCHEDULER: "true"
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-15728640}
+      MAX_DOCUMENT_PAGES: ${MAX_DOCUMENT_PAGES:-15}
+      MAX_IMAGE_PIXELS: ${MAX_IMAGE_PIXELS:-25000000}
+      REQUEST_TIMEOUT_SECONDS: ${REQUEST_TIMEOUT_SECONDS:-180}
       USE_LOCAL_LLM: ${USE_LOCAL_LLM:-true}
       USE_LEGACY_GEMINI: "false"
       USE_LOCAL_VLM_OCR: ${USE_LOCAL_VLM_OCR:-true}
@@ -130,6 +168,14 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      vision:
+        condition: service_healthy
+      extraction:
+        condition: service_healthy
       rag:
         condition: service_healthy
     healthcheck:
@@ -137,6 +183,31 @@ services:
       interval: 15s
       timeout: 5s
       start_period: 10s
+      retries: 3
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api}
+    container_name: mediscript_frontend
+    restart: unless-stopped
+    networks:
+      - public_net
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+    depends_on:
+      backend-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
       retries: 3
 
 volumes:

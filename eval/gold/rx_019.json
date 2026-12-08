@@ -3,24 +3,6 @@
   "variant": "handwritten",
   "medications": [
     {
-      "brand_name": "Monocef 500",
-      "generic_name": "Ceftriaxone",
-      "strength": "500mg",
-      "form": "Inj",
-      "dosage_shorthand": "BD",
-      "dosage_canonical": {
-        "morning": "1",
-        "afternoon": null,
-        "evening": null,
-        "night": "1",
-        "with_food": null,
-        "as_needed": false,
-        "duration_days": 5
-      },
-      "duration": "x 5 days",
-      "instructions": "IV"
-    },
-    {
       "brand_name": "Combiflam",
       "generic_name": "Ibuprofen and Paracetamol",
       "strength": "400mg+325mg",
@@ -39,74 +21,48 @@
       "instructions": "after food"
     },
     {
-      "brand_name": "Metformin",
-      "generic_name": "Metformin",
+      "brand_name": "Crocin Advance",
+      "generic_name": "Paracetamol",
       "strength": "500mg",
       "form": "Tab",
-      "dosage_shorthand": "1-0-1",
+      "dosage_shorthand": "SOS",
       "dosage_canonical": {
-        "morning": "1",
+        "morning": null,
         "afternoon": null,
         "evening": null,
-        "night": "1",
-        "with_food": "after",
-        "as_needed": false,
+        "night": null,
+        "with_food": null,
+        "as_needed": true,
         "duration_days": null
       },
-      "duration": "continue",
-      "instructions": "after food"
-    },
-    {
-      "brand_name": "Norflox TZ",
-      "generic_name": "Norfloxacin and Tinidazole",
-      "strength": "400mg+600mg",
-      "form": "Tab",
-      "dosage_shorthand": "BD",
-      "dosage_canonical": {
-        "morning": "1",
-        "afternoon": null,
-        "evening": null,
-        "night": "1",
-        "with_food": null,
-        "as_needed": false,
-        "duration_days": 5
-      },
-      "duration": "x 5 days",
-      "instructions": ""
+      "duration": "",
+      "instructions": "if fever > 100F"
     }
   ],
   "diagnoses": [
-    "k/c/o Type 2 Diabetes Mellitus",
-    "Dx: T2DM follow-up"
+    "c/o fever, cough x 3 days",
+    "Dx: URTI"
   ],
   "general_notes": "",
   "raw_text_lines": [
-    "1. Inj. Monocef 500 500mg",
-    "BD x 5 days (IV)",
-    "2. Tab. Combiflam 400mg+325mg",
+    "1. Tab. Combiflam 400mg+325mg",
     "1-0-1 x 3 days (after food)",
-    "3. Tab. Metformin 500mg",
-    "1-0-1 continue (after food)",
-    "4. Tab. Norflox TZ 400mg+600mg",
-    "BD x 5 days"
+    "2. Tab. Crocin Advance 500mg",
+    "SOS (if fever > 100F)"
   ],
   "rendered_lines": [
-    "Dr. R. Sharma, MBBS, MD",
-    "City Hospital, Mumbai",
-    "Reg No: MH/12345",
-    "Patient: Mr. REDACTED / M / 24y",
-    "Date: 2/7/2026",
-    "k/c/o Type 2 Diabetes Mellitus",
-    "Dx: T2DM follow-up",
+    "SYNTHETIC RX SAMPLE (NON-CLINICAL)",
+    "[FACILITY REDACTED]",
+    "[CLINICIAN REDACTED]",
+    "Patient: [PATIENT REDACTED] / F / Adult",
+    "Date: [DATE REDACTED]",
+    "c/o fever, cough x 3 days",
+    "Dx: URTI",
     "Rx",
-    "1. Inj. Monocef 500 500mg",
-    "BD x 5 days (IV)",
-    "2. Tab. Combiflam 400mg+325mg",
+    "1. Tab. Combiflam 400mg+325mg",
     "1-0-1 x 3 days (after food)",
-    "3. Tab. Metformin 500mg",
-    "1-0-1 continue (after food)",
-    "4. Tab. Norflox TZ 400mg+600mg",
-    "BD x 5 days",
-    "Dr. Signature"
+    "2. Tab. Crocin Advance 500mg",
+    "SOS (if fever > 100F)",
+    "[SIGNATURE REDACTED]"
   ]
 }

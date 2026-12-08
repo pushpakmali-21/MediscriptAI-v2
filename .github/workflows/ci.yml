@@ -48,7 +48,7 @@ jobs:
           cache: "pip"
 
       - name: Install test dependencies
-        run: pip install fastapi pydantic eval_type_backport uvicorn pytest pytest-asyncio httpx python-multipart python-dotenv pyyaml pymupdf opencv-python-headless numpy faiss-cpu pandas spacy rapidfuzz jiwer
+        run: pip install fastapi pydantic eval_type_backport uvicorn pytest pytest-asyncio httpx python-multipart python-dotenv pyyaml pymupdf pillow opencv-python-headless numpy faiss-cpu pandas spacy rapidfuzz jiwer argon2-cffi pyjwt slowapi "psycopg[binary]" cryptography redis
 
       - name: Run all Python tests
         run: python -m pytest -q
@@ -88,4 +88,3 @@ jobs:
     steps:
       - name: Confirm all quality jobs passed
         run: echo "Python lint, Python tests, and frontend quality passed"
-

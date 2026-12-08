@@ -3,9 +3,27 @@
   "variant": "printed",
   "medications": [
     {
-      "brand_name": "Azee 500",
-      "generic_name": "Azithromycin",
+      "brand_name": "Monocef 500",
+      "generic_name": "Ceftriaxone",
       "strength": "500mg",
+      "form": "Inj",
+      "dosage_shorthand": "BD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 5
+      },
+      "duration": "x 5 days",
+      "instructions": "IV"
+    },
+    {
+      "brand_name": "Allegra 120",
+      "generic_name": "Fexofenadine",
+      "strength": "120mg",
       "form": "Tab",
       "dosage_shorthand": "OD",
       "dosage_canonical": {
@@ -15,28 +33,10 @@
         "night": null,
         "with_food": null,
         "as_needed": false,
-        "duration_days": 3
+        "duration_days": 5
       },
-      "duration": "x 3 days",
+      "duration": "x 5 days",
       "instructions": ""
-    },
-    {
-      "brand_name": "Rantac 150",
-      "generic_name": "Ranitidine",
-      "strength": "150mg",
-      "form": "Tab",
-      "dosage_shorthand": "BD",
-      "dosage_canonical": {
-        "morning": "1",
-        "afternoon": null,
-        "evening": null,
-        "night": "1",
-        "with_food": "before",
-        "as_needed": false,
-        "duration_days": 7
-      },
-      "duration": "x 7 days",
-      "instructions": "before food"
     }
   ],
   "diagnoses": [
@@ -45,25 +45,25 @@
   ],
   "general_notes": "Review after 1 week",
   "raw_text_lines": [
-    "1. Tab. Azee 500 500mg",
-    "OD x 3 days",
-    "2. Tab. Rantac 150 150mg",
-    "BD x 7 days (before food)"
+    "1. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)",
+    "2. Tab. Allegra 120 120mg",
+    "OD x 5 days"
   ],
   "rendered_lines": [
-    "Dr. R. Sharma, MBBS, MD",
-    "City Hospital, Mumbai",
-    "Reg No: MH/12345",
-    "Patient: Mr. REDACTED / F / 22y",
-    "Date: 7/10/2026",
+    "DE-IDENTIFIED SAMPLE PAD",
+    "[FACILITY REDACTED]",
+    "[CLINICIAN REDACTED]",
+    "Patient: [PATIENT REDACTED] / M / Adult",
+    "Date: [DATE REDACTED]",
     "k/c/o Type 2 Diabetes Mellitus",
     "Dx: T2DM follow-up",
     "Rx",
-    "1. Tab. Azee 500 500mg",
-    "OD x 3 days",
-    "2. Tab. Rantac 150 150mg",
-    "BD x 7 days (before food)",
+    "1. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)",
+    "2. Tab. Allegra 120 120mg",
+    "OD x 5 days",
     "Review after 1 week",
-    "Dr. Signature"
+    "[SIGNATURE REDACTED]"
   ]
 }

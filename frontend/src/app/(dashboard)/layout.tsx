@@ -2,26 +2,53 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { fetchCurrentUser } from "@/lib/api";
 import { useUserStore } from "@/store/useUserStore";
-import { useIsHydrated } from "@/hooks/useIsHydrated";
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { isAuthenticated } = useUserStore();
+  const {
+    isAuthenticated,
+    isAuthChecked,
+    setAuth,
+    setAuthChecked,
+    setProfile,
+  } = useUserStore();
   const router = useRouter();
-  const isHydrated = useIsHydrated();
 
   useEffect(() => {
-    if (isHydrated && !isAuthenticated) {
+    let cancelled = false;
+    if (!isAuthChecked) {
+      fetchCurrentUser().then((session) => {
+        if (cancelled) return;
+        if (session) {
+          setAuth(true, session.user);
+          setProfile(session.profile);
+        } else {
+          setAuth(false, null);
+          setAuthChecked(true);
+          router.replace("/login");
+        }
+      });
+    } else if (!isAuthenticated) {
       router.replace("/login");
     }
-  }, [isAuthenticated, isHydrated, router]);
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    isAuthenticated,
+    isAuthChecked,
+    router,
+    setAuth,
+    setAuthChecked,
+    setProfile,
+  ]);
 
-  // Prevent flash of content before redirect
-  if (!isHydrated || !isAuthenticated) {
+  if (!isAuthChecked || !isAuthenticated) {
     return (
       <div className="flex-1 flex items-center justify-center min-h-[60vh]">
         <div className="w-8 h-8 border-4 border-border-light border-t-brand rounded-full animate-spin"></div>

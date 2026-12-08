@@ -3,10 +3,12 @@ from typing import Any, cast
 
 import pandas as pd
 import spacy
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from pydantic import BaseModel
 from rapidfuzz import fuzz, process
 from spacy.cli.download import download as spacy_download
+
+from services.common.auth import require_internal_auth
 
 from .dosage_normalizer import parse_dosage
 
@@ -115,7 +117,11 @@ def map_brand_to_generic(raw_name: str) -> tuple[str, str | None]:
     return raw_name, None
 
 
-@app.post("/extract", response_model=ExtractionResponse)
+@app.post(
+    "/extract",
+    response_model=ExtractionResponse,
+    dependencies=[Depends(require_internal_auth)],
+)
 def extract_entities(req: OCRExtractRequest):
     medications = []
     diagnoses = []

@@ -101,11 +101,11 @@ def test_cer_rendered_ref_better_than_med_lines_ref() -> None:
     """
     # Simulate: a prescription with a header + meds section
     rendered_lines = [
-        "Dr. A. Kumar, MBBS, MS",
-        "General Hospital, Delhi",
-        "Reg No: DL/11223",
-        "Patient: Mrs. REDACTED / F / 24y",
-        "Date: 22/12/2026",
+        "SYNTHETIC PRESCRIPTION FIXTURE",
+        "[FACILITY REDACTED]",
+        "[CLINICIAN REDACTED]",
+        "Patient: [PATIENT REDACTED] / F / Adult",
+        "Date: [DATE REDACTED]",
         "Dx: Upper Respiratory Tract Infection",
         "Rx",
         "1. Tab. Dolo 650 650mg",
@@ -113,7 +113,7 @@ def test_cer_rendered_ref_better_than_med_lines_ref() -> None:
         "2. Tab. Norflox TZ 400mg+600mg",
         "BD x 5 days",
         "Follow up in 2 weeks",
-        "Dr. Signature",
+        "[SIGNATURE REDACTED]",
     ]
     med_lines_only = [
         "1. Tab. Dolo 650 650mg",
@@ -123,13 +123,12 @@ def test_cer_rendered_ref_better_than_med_lines_ref() -> None:
     ]
     # OCR output is close to the rendered lines (some minor errors)
     ocr_lines = [
-        "Dr: A. Kumar; MBBS",  # OCR split and partial error
-        "MS",
-        "General Hospital, Delhi",
-        "Reg No: DL/11223",
-        "Patient: Mrs. REDACTED",
-        "24y",
-        "Date: 22/12/2026",
+        "SYNTHETIC PRESCRIPTION FlXTURE",  # OCR minor typo
+        "[FACILITY REDACTED]",
+        "[CLINICIAN REDACTED]",
+        "Patient: [PATIENT REDACTED]",
+        "F / Adult",
+        "Date: [DATE REDACTED]",
         "Dx: Upper Respiratory Tract Infection",
         "Rx",
         "1. Tab. Dolo 650 650mg",
@@ -137,7 +136,7 @@ def test_cer_rendered_ref_better_than_med_lines_ref() -> None:
         "2. Tab. Norflox TZ 40Omg+60Omg",  # O→0 OCR error
         "BD x 5 days",
         "Follow up in 2 weeks",
-        "Dr Signature",
+        "[SIGNATURE REDACTED]",
     ]
     hyp = " ".join(ocr_lines)
 

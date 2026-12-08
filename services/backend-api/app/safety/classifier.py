@@ -5,6 +5,8 @@ import httpx
 import yaml
 from pydantic import BaseModel
 
+from services.common.auth import internal_auth_headers
+
 
 class UserProfile(BaseModel):
     allergies: list[str] = []
@@ -40,6 +42,7 @@ async def get_rag_context(
         resp = await client.post(
             f"{RAG_SERVICE_URL}/retrieve",
             json={"query": generic_name, "filters": filters, "top_k": 3},
+            headers=internal_auth_headers(),
             timeout=2.0,
         )
         if resp is not None and resp.status_code == 200:

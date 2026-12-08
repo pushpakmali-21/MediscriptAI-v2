@@ -3,6 +3,42 @@
   "variant": "printed",
   "medications": [
     {
+      "brand_name": "Norflox TZ",
+      "generic_name": "Norfloxacin and Tinidazole",
+      "strength": "400mg+600mg",
+      "form": "Tab",
+      "dosage_shorthand": "BD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 5
+      },
+      "duration": "x 5 days",
+      "instructions": ""
+    },
+    {
+      "brand_name": "Monocef 500",
+      "generic_name": "Ceftriaxone",
+      "strength": "500mg",
+      "form": "Inj",
+      "dosage_shorthand": "BD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": null,
+        "as_needed": false,
+        "duration_days": 5
+      },
+      "duration": "x 5 days",
+      "instructions": "IV"
+    },
+    {
       "brand_name": "Crocin Advance",
       "generic_name": "Paracetamol",
       "strength": "500mg",
@@ -19,49 +55,36 @@
       },
       "duration": "",
       "instructions": "if fever > 100F"
-    },
-    {
-      "brand_name": "Rantac 150",
-      "generic_name": "Ranitidine",
-      "strength": "150mg",
-      "form": "Tab",
-      "dosage_shorthand": "BD",
-      "dosage_canonical": {
-        "morning": "1",
-        "afternoon": null,
-        "evening": null,
-        "night": "1",
-        "with_food": "before",
-        "as_needed": false,
-        "duration_days": 7
-      },
-      "duration": "x 7 days",
-      "instructions": "before food"
     }
   ],
   "diagnoses": [
-    "Dx: Upper Respiratory Tract Infection"
+    "k/c/o Type 2 Diabetes Mellitus",
+    "Dx: T2DM follow-up"
   ],
-  "general_notes": "Follow up in 2 weeks",
+  "general_notes": "",
   "raw_text_lines": [
-    "1. Tab. Crocin Advance 500mg",
-    "SOS (if fever > 100F)",
-    "2. Tab. Rantac 150 150mg",
-    "BD x 7 days (before food)"
+    "1. Tab. Norflox TZ 400mg+600mg",
+    "BD x 5 days",
+    "2. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)",
+    "3. Tab. Crocin Advance 500mg",
+    "SOS (if fever > 100F)"
   ],
   "rendered_lines": [
-    "Dr. A. Kumar, MBBS, MS",
-    "General Hospital, Delhi",
-    "Reg No: DL/11223",
-    "Patient: Mr. REDACTED / M / 64y",
-    "Date: 15/9/2026",
-    "Dx: Upper Respiratory Tract Infection",
+    "SYNTHETIC RX SAMPLE (NON-CLINICAL)",
+    "[FACILITY REDACTED]",
+    "[CLINICIAN REDACTED]",
+    "Patient: [PATIENT REDACTED] / F / Adult",
+    "Date: [DATE REDACTED]",
+    "k/c/o Type 2 Diabetes Mellitus",
+    "Dx: T2DM follow-up",
     "Rx",
-    "1. Tab. Crocin Advance 500mg",
+    "1. Tab. Norflox TZ 400mg+600mg",
+    "BD x 5 days",
+    "2. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)",
+    "3. Tab. Crocin Advance 500mg",
     "SOS (if fever > 100F)",
-    "2. Tab. Rantac 150 150mg",
-    "BD x 7 days (before food)",
-    "Follow up in 2 weeks",
-    "Dr. Signature"
+    "[SIGNATURE REDACTED]"
   ]
 }

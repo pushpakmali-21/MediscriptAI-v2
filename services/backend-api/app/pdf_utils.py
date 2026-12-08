@@ -1,6 +1,7 @@
 """
 Local document text extraction for digital PDFs, scanned PDFs, images, and text.
-Combines PyMuPDF, cached EasyOCR, and local Ollama VLM (qwen3.5:4b) fallback.
+Combines strict content validation, safe randomized temp staging, PyMuPDF,
+cached EasyOCR, and local Ollama VLM (qwen3.5:4b) fallback.
 """
 
 from __future__ import annotations
@@ -12,13 +13,18 @@ from dataclasses import dataclass
 from typing import Any
 
 import httpx
+import pymupdf
+from fastapi import status
+
+from services.common.upload_validator import (
+    UploadValidationError,
+    get_max_document_pages,
+    get_max_image_pixels,
+    staged_temp_file,
+    validate_upload_bytes,
+)
 
 logger = logging.getLogger(__name__)
-
-try:
-    import fitz  # PyMuPDF
-except ImportError:
-    fitz = None
 
 try:
     import easyocr
@@ -41,7 +47,11 @@ class ExtractedDocument:
 def _get_easyocr_reader() -> Any:
     global _EASYOCR_READER
     if _EASYOCR_READER is None and easyocr is not None:
-        _EASYOCR_READER = easyocr.Reader(["en"], gpu=False)
+        try:
+            _EASYOCR_READER = easyocr.Reader(["en"], gpu=False)
+        except (OSError, RuntimeError, ValueError) as exc:
+            logger.warning("EasyOCR initialization skipped: %s", exc)
+            return None
     return _EASYOCR_READER
 
 
@@ -161,109 +171,149 @@ def extract_document_details(
     filename: str = "",
     content_type: str = "",
     prefer_vlm: bool = False,
+    allow_plain_text: bool = True,
 ) -> ExtractedDocument:
     """
-    Extract text and metadata from digital PDFs, scanned multi-page PDFs,
-    images (via EasyOCR + qwen3.5:4b VLM), or plain text files.
+    Validate file by content (magic bytes + PyMuPDF/Pillow open), stage in a
+    randomized temporary directory deleted on exit, and extract text.
     """
-    lower_name = filename.lower()
-    lower_type = content_type.lower()
+    _ = content_type  # Explicitly ignore untrusted client Content-Type header
+    kind = validate_upload_bytes(
+        file_bytes,
+        allow_plain_text=allow_plain_text,
+        filename=filename,
+    )
 
-    # 1. PDF handling (digital multi-page text first, then rasterized OCR per page)
-    if (lower_name.endswith(".pdf") or "pdf" in lower_type) and fitz is not None:
-        try:
-            doc = fitz.open(stream=file_bytes, filetype="pdf")
-            page_count = len(doc)
-            pages_text: list[str] = []
-            for idx, page in enumerate(doc, start=1):
-                txt = page.get_text().strip()
-                if txt:
-                    pages_text.append(f"--- Page {idx} ---\n{txt}")
+    with staged_temp_file(file_bytes, kind) as temp_path:
+        if kind == "pdf":
+            max_pages = get_max_document_pages()
+            max_pixels = get_max_image_pixels()
+            doc = pymupdf.open(str(temp_path), filetype="pdf")
+            try:
+                page_count = len(doc)
+                if page_count <= 0:
+                    raise UploadValidationError(
+                        status.HTTP_422_UNPROCESSABLE_CONTENT,
+                        "ZERO_PAGE_PDF",
+                        "PDF document contains zero pages.",
+                    )
+                if page_count > max_pages:
+                    raise UploadValidationError(
+                        status.HTTP_422_UNPROCESSABLE_CONTENT,
+                        "PAGE_LIMIT_EXCEEDED",
+                        f"PDF has {page_count} pages, exceeding the limit of {max_pages}.",
+                    )
 
-            combined_digital = "\n\n".join(pages_text).strip()
-            # Digital PDF check: at least ~40 chars of selectable text overall
-            if len(combined_digital) >= 40:
-                return ExtractedDocument(
-                    text=combined_digital,
-                    page_count=page_count,
-                    extraction_method="pymupdf_text",
-                    confidence=0.98,
+                pages_text: list[str] = []
+                for idx, page in enumerate(doc, start=1):
+                    txt = page.get_text().strip()
+                    if txt:
+                        pages_text.append(f"--- Page {idx} ---\n{txt}")
+
+                combined_digital = "\n\n".join(pages_text).strip()
+                if len(combined_digital) >= 40:
+                    return ExtractedDocument(
+                        text=combined_digital,
+                        page_count=page_count,
+                        extraction_method="pymupdf_text",
+                        confidence=0.98,
+                    )
+
+                # Scanned / image-only PDF: verify pages contain visual content before OCR
+                has_visual_content = any(
+                    doc.load_page(i).get_images(full=True)
+                    or doc.load_page(i).get_drawings()
+                    for i in range(page_count)
                 )
+                if not combined_digital and not has_visual_content:
+                    raise UploadValidationError(
+                        status.HTTP_422_UNPROCESSABLE_CONTENT,
+                        "NO_READABLE_TEXT",
+                        "Uploaded PDF contains no extractable text or visual content.",
+                    )
 
-            # Scanned / image-only PDF: rasterize each page and OCR
-            max_pages = int(os.environ.get("MAX_OCR_PAGES", "10"))
-            ocr_pages: list[str] = []
-            methods: list[str] = []
-            confs: list[float] = []
-            for idx in range(min(page_count, max_pages)):
-                pix = doc.load_page(idx).get_pixmap(matrix=fitz.Matrix(2, 2))
-                png_bytes = pix.tobytes("png")
-                txt, method, conf = _ocr_image_bytes(
-                    png_bytes,
-                    prefer_vlm=prefer_vlm,
-                    prompt_hint="scanned medical report page",
-                )
-                if txt:
-                    ocr_pages.append(f"--- Page {idx + 1} ---\n{txt}")
-                    methods.append(method)
-                    confs.append(conf)
-            if ocr_pages:
-                avg_conf = sum(confs) / len(confs) if confs else 0.0
-                return ExtractedDocument(
-                    text="\n\n".join(ocr_pages),
-                    page_count=page_count,
-                    extraction_method=methods[0] if methods else "ocr",
-                    confidence=avg_conf,
-                )
-        except (ValueError, RuntimeError) as exc:
-            logger.warning("PyMuPDF failed on PDF '%s': %s", filename, exc)
+                # Rasterize all pages (<= max_pages) and OCR
+                ocr_pages: list[str] = []
+                methods: list[str] = []
+                confs: list[float] = []
+                for idx in range(page_count):
+                    pix = doc.load_page(idx).get_pixmap(matrix=pymupdf.Matrix(2, 2))
+                    if pix.width * pix.height > max_pixels:
+                        raise UploadValidationError(
+                            status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            "IMAGE_PIXEL_LIMIT_EXCEEDED",
+                            "Rendered PDF page exceeds maximum pixel limit.",
+                        )
+                    png_bytes = pix.tobytes("png")
+                    txt, method, conf = _ocr_image_bytes(
+                        png_bytes,
+                        prefer_vlm=prefer_vlm,
+                        prompt_hint="scanned medical report page",
+                    )
+                    if txt:
+                        ocr_pages.append(f"--- Page {idx + 1} ---\n{txt}")
+                        methods.append(method)
+                        confs.append(conf)
 
-    # 2. Plain text / Markdown / CSV
-    if lower_name.endswith((".txt", ".md", ".json", ".csv")) or lower_type.startswith(
-        "text/"
-    ):
-        try:
-            decoded = file_bytes.decode("utf-8").strip()
-            if decoded:
-                return ExtractedDocument(
-                    text=decoded,
-                    page_count=1,
-                    extraction_method="plain_text",
-                    confidence=1.0,
-                )
-        except UnicodeDecodeError:
-            pass
+                if ocr_pages:
+                    avg_conf = sum(confs) / len(confs) if confs else 0.0
+                    return ExtractedDocument(
+                        text="\n\n".join(ocr_pages),
+                        page_count=page_count,
+                        extraction_method=methods[0] if methods else "ocr",
+                        confidence=avg_conf,
+                    )
 
-    # 3. Image documents (JPG/PNG/WEBP)
-    if lower_name.endswith(
-        (".jpg", ".jpeg", ".png", ".webp", ".bmp")
-    ) or lower_type.startswith("image/"):
+                if combined_digital:
+                    return ExtractedDocument(
+                        text=combined_digital,
+                        page_count=page_count,
+                        extraction_method="pymupdf_text",
+                        confidence=0.95,
+                    )
+
+                raise UploadValidationError(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    "NO_READABLE_TEXT",
+                    "Uploaded PDF contains no extractable text.",
+                )
+            finally:
+                doc.close()
+
+        if kind == "text":
+            decoded = temp_path.read_text(encoding="utf-8").strip()
+            if not decoded:
+                raise UploadValidationError(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    "NO_READABLE_TEXT",
+                    "Uploaded text file contains no readable text.",
+                )
+            return ExtractedDocument(
+                text=decoded,
+                page_count=1,
+                extraction_method="plain_text",
+                confidence=1.0,
+            )
+
+        # Validated PNG or JPEG image
+        validated_bytes = temp_path.read_bytes()
         ocr_text, method, conf = _ocr_image_bytes(
-            file_bytes,
+            validated_bytes,
             prefer_vlm=prefer_vlm,
             prompt_hint="handwritten prescription or medical report image",
         )
-        if ocr_text:
-            return ExtractedDocument(
-                text=ocr_text,
-                page_count=1,
-                extraction_method=method,
-                confidence=conf,
+        if not ocr_text:
+            raise UploadValidationError(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "NO_READABLE_TEXT",
+                "No readable text could be extracted from the uploaded image.",
             )
-
-    # 4. Final fallback: UTF-8 text attempt
-    decoded = file_bytes.decode("utf-8", errors="ignore").strip()
-    if len(decoded) > 20 and "\x00" not in decoded:
         return ExtractedDocument(
-            text=decoded,
+            text=ocr_text,
             page_count=1,
-            extraction_method="plain_text_fallback",
-            confidence=0.9,
+            extraction_method=method,
+            confidence=conf,
         )
-
-    return ExtractedDocument(
-        text="", page_count=0, extraction_method="none", confidence=0.0
-    )
 
 
 def extract_text_from_document(

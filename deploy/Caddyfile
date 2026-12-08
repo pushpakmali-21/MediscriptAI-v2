@@ -1,0 +1,30 @@
+# ==========================================
+# MediScript-AI — Caddy Reverse Proxy (TLS + HSTS + 15 MB Upload Cap)
+# ==========================================
+{$APP_DOMAIN:localhost} {
+	encode gzip
+
+	# Enforce 15 MB body limit at the reverse proxy (plus multipart header margin)
+	request_body {
+		max_size 15MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy backend-api:8000
+	}
+
+	handle /health {
+		reverse_proxy backend-api:8000
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}

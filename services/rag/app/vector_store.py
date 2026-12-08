@@ -48,6 +48,10 @@ class VectorStore(ABC):
     def reset(self) -> None:
         """Clear all stored vectors and chunks."""
 
+    @abstractmethod
+    def delete_by_document(self, doc_id: str) -> int:
+        """Remove any vector entries tied to a specific document ID."""
+
 
 class FaissVectorStore(VectorStore):
     """
@@ -299,6 +303,48 @@ class FaissVectorStore(VectorStore):
         if self.meta_file.exists():
             self.meta_file.unlink()
 
+    def delete_by_document(self, doc_id: str) -> int:
+        if not doc_id or not self.chunks:
+            return 0
+        keep_indices: list[int] = []
+        removed = 0
+        for idx, chunk in enumerate(self.chunks):
+            meta = chunk.get("metadata") or {}
+            if (
+                str(chunk.get("document_id") or "") == doc_id
+                or str(meta.get("document_id") or "") == doc_id
+            ):
+                removed += 1
+            else:
+                keep_indices.append(idx)
+
+        if removed == 0:
+            return 0
+
+        if not keep_indices:
+            self.reset()
+            return removed
+
+        new_chunks = [self.chunks[i] for i in keep_indices]
+        if self.index is not None and int(self.index.ntotal) == len(self.chunks):
+            dim = int(self.index.d)
+            vecs = np.vstack(
+                [
+                    np.asarray(self.index.reconstruct(i), dtype=np.float32)
+                    for i in keep_indices
+                ]
+            )
+            vecs = np.ascontiguousarray(vecs, dtype=np.float32)
+            self.faiss.normalize_L2(vecs)
+            new_index = self.faiss.IndexFlatIP(dim)
+            new_index.add(vecs)
+            self.index = new_index
+
+        self.chunks = new_chunks
+        self._rebuild_lookups()
+        self._save_to_disk()
+        return removed
+
 
 class QdrantVectorStore(VectorStore):
     """Qdrant-backed vector store using configured offline embedding provider."""
@@ -415,6 +461,23 @@ class QdrantVectorStore(VectorStore):
 
     def reset(self) -> None:
         self.client.delete_collection(self.collection_name)
+
+    def delete_by_document(self, doc_id: str) -> int:
+        if not doc_id:
+            return 0
+        doc_filter = self.qmodels.Filter(
+            must=[
+                self.qmodels.FieldCondition(
+                    key="metadata.document_id",
+                    match=self.qmodels.MatchValue(value=doc_id),
+                )
+            ]
+        )
+        self.client.delete(
+            collection_name=self.collection_name,
+            points_selector=self.qmodels.FilterSelector(filter=doc_filter),
+        )
+        return 1
 
 
 def get_vector_store() -> VectorStore:

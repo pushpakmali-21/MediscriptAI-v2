@@ -3,22 +3,22 @@
   "variant": "printed",
   "medications": [
     {
-      "brand_name": "Shelcal 500",
-      "generic_name": "Calcium Carbonate and Vitamin D3",
-      "strength": "500mg",
+      "brand_name": "Dolo 650",
+      "generic_name": "Paracetamol",
+      "strength": "650mg",
       "form": "Tab",
-      "dosage_shorthand": "OD",
+      "dosage_shorthand": "1-0-1",
       "dosage_canonical": {
-        "morning": null,
+        "morning": "1",
         "afternoon": null,
         "evening": null,
         "night": "1",
         "with_food": "after",
         "as_needed": false,
-        "duration_days": 30
+        "duration_days": 5
       },
-      "duration": "x 1 month",
-      "instructions": "at bedtime"
+      "duration": "x 5 days",
+      "instructions": "after food"
     },
     {
       "brand_name": "Montair LC",
@@ -40,30 +40,28 @@
     }
   ],
   "diagnoses": [
-    "c/o fever, cough x 3 days",
-    "Dx: URTI"
+    "Dx: Upper Respiratory Tract Infection"
   ],
-  "general_notes": "Blood test after 3 days",
+  "general_notes": "Review after 1 week",
   "raw_text_lines": [
-    "1. Tab. Shelcal 500 500mg",
-    "OD x 1 month (at bedtime)",
+    "1. Tab. Dolo 650 650mg",
+    "1-0-1 x 5 days (after food)",
     "2. Tab. Montair LC 10mg+5mg",
     "HS x 2 weeks (at bedtime)"
   ],
   "rendered_lines": [
-    "Dr. Priya Patel, MBBS",
-    "Apollo Clinic, Pune",
-    "Reg No: MH/67890",
-    "Patient: Mr. REDACTED / F / 47y",
-    "Date: 13/5/2026",
-    "c/o fever, cough x 3 days",
-    "Dx: URTI",
+    "DE-IDENTIFIED TEST PRESCRIPTION",
+    "[FACILITY REDACTED]",
+    "[CLINICIAN REDACTED]",
+    "Patient: [PATIENT REDACTED] / M / Adult",
+    "Date: [DATE REDACTED]",
+    "Dx: Upper Respiratory Tract Infection",
     "Rx",
-    "1. Tab. Shelcal 500 500mg",
-    "OD x 1 month (at bedtime)",
+    "1. Tab. Dolo 650 650mg",
+    "1-0-1 x 5 days (after food)",
     "2. Tab. Montair LC 10mg+5mg",
     "HS x 2 weeks (at bedtime)",
-    "Blood test after 3 days",
-    "Dr. Signature"
+    "Review after 1 week",
+    "[SIGNATURE REDACTED]"
   ]
 }

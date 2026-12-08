@@ -197,20 +197,34 @@ def ingest_via_http(
     chunks: list[dict[str, Any]], reset: bool = False
 ) -> dict[str, Any]:
     """Send chunks to the running RAG microservice."""
+    admin_token = os.environ.get("ADMIN_API_TOKEN", "").strip()
+    internal_token = os.environ.get("INTERNAL_API_TOKEN", "").strip()
+    admin_headers = {"Authorization": f"Bearer {admin_token}"} if admin_token else {}
+    internal_headers = (
+        {"Authorization": f"Bearer {internal_token}"}
+        if internal_token
+        else admin_headers
+    )
     with httpx.Client(timeout=120.0) as client:
         if reset:
-            client.post(f"{RAG_API_URL}/reset").raise_for_status()
+            client.post(
+                f"{RAG_API_URL}/reset", headers=admin_headers
+            ).raise_for_status()
         batch_size = 64
         added_total = 0
         for idx in range(0, len(chunks), batch_size):
             batch = chunks[idx : idx + batch_size]
-            resp = client.post(f"{RAG_API_URL}/ingest", json={"chunks": batch})
+            resp = client.post(
+                f"{RAG_API_URL}/ingest",
+                json={"chunks": batch},
+                headers=admin_headers,
+            )
             resp.raise_for_status()
             added_total += int(resp.json().get("ingested_count", 0))
             print(
                 f"  Uploaded {min(idx + batch_size, len(chunks))}/{len(chunks)} chunks..."
             )
-        stats = client.get(f"{RAG_API_URL}/stats").json()
+        stats = client.get(f"{RAG_API_URL}/stats", headers=internal_headers).json()
     return {"ingested_count": added_total, **stats}
 
 

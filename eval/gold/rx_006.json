@@ -3,22 +3,22 @@
   "variant": "printed",
   "medications": [
     {
-      "brand_name": "Rantac 150",
-      "generic_name": "Ranitidine",
-      "strength": "150mg",
+      "brand_name": "Ecosprin 75",
+      "generic_name": "Aspirin",
+      "strength": "75mg",
       "form": "Tab",
-      "dosage_shorthand": "BD",
+      "dosage_shorthand": "OD",
       "dosage_canonical": {
         "morning": "1",
         "afternoon": null,
         "evening": null,
-        "night": "1",
-        "with_food": "before",
+        "night": null,
+        "with_food": "after",
         "as_needed": false,
-        "duration_days": 7
+        "duration_days": null
       },
-      "duration": "x 7 days",
-      "instructions": "before food"
+      "duration": "continue",
+      "instructions": "after food"
     },
     {
       "brand_name": "Augmentin 625",
@@ -55,37 +55,81 @@
       },
       "duration": "x 5 days",
       "instructions": "IV"
+    },
+    {
+      "brand_name": "Rantac 150",
+      "generic_name": "Ranitidine",
+      "strength": "150mg",
+      "form": "Tab",
+      "dosage_shorthand": "BD",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "before",
+        "as_needed": false,
+        "duration_days": 7
+      },
+      "duration": "x 7 days",
+      "instructions": "before food"
+    },
+    {
+      "brand_name": "Combiflam",
+      "generic_name": "Ibuprofen and Paracetamol",
+      "strength": "400mg+325mg",
+      "form": "Tab",
+      "dosage_shorthand": "1-0-1",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": 3
+      },
+      "duration": "x 3 days",
+      "instructions": "after food"
     }
   ],
   "diagnoses": [
-    "c/o fever, cough x 3 days",
-    "Dx: URTI"
+    "k/c/o Type 2 Diabetes Mellitus",
+    "Dx: T2DM follow-up"
   ],
-  "general_notes": "Blood test after 3 days",
+  "general_notes": "Review after 1 week",
   "raw_text_lines": [
-    "1. Tab. Rantac 150 150mg",
-    "BD x 7 days (before food)",
-    "2. Tab. Augmentin 625 625mg",
-    "1-0-1 x 7 days (after food)",
-    "3. Inj. Monocef 500 500mg",
-    "BD x 5 days (IV)"
-  ],
-  "rendered_lines": [
-    "Dr. A. Kumar, MBBS, MS",
-    "General Hospital, Delhi",
-    "Reg No: DL/11223",
-    "Patient: Mrs. REDACTED / M / 28y",
-    "Date: 12/6/2026",
-    "c/o fever, cough x 3 days",
-    "Dx: URTI",
-    "Rx",
-    "1. Tab. Rantac 150 150mg",
-    "BD x 7 days (before food)",
+    "1. Tab. Ecosprin 75 75mg",
+    "OD continue (after food)",
     "2. Tab. Augmentin 625 625mg",
     "1-0-1 x 7 days (after food)",
     "3. Inj. Monocef 500 500mg",
     "BD x 5 days (IV)",
-    "Blood test after 3 days",
-    "Dr. Signature"
+    "4. Tab. Rantac 150 150mg",
+    "BD x 7 days (before food)",
+    "5. Tab. Combiflam 400mg+325mg",
+    "1-0-1 x 3 days (after food)"
+  ],
+  "rendered_lines": [
+    "SYNTHETIC RX SAMPLE (NON-CLINICAL)",
+    "[FACILITY REDACTED]",
+    "[CLINICIAN REDACTED]",
+    "Patient: [PATIENT REDACTED] / M / Adult",
+    "Date: [DATE REDACTED]",
+    "k/c/o Type 2 Diabetes Mellitus",
+    "Dx: T2DM follow-up",
+    "Rx",
+    "1. Tab. Ecosprin 75 75mg",
+    "OD continue (after food)",
+    "2. Tab. Augmentin 625 625mg",
+    "1-0-1 x 7 days (after food)",
+    "3. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)",
+    "4. Tab. Rantac 150 150mg",
+    "BD x 7 days (before food)",
+    "5. Tab. Combiflam 400mg+325mg",
+    "1-0-1 x 3 days (after food)",
+    "Review after 1 week",
+    "[SIGNATURE REDACTED]"
   ]
 }

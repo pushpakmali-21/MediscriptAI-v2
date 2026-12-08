@@ -30,6 +30,7 @@ class GlossaryTermExplanation(BaseModel):
 
 class ReportExplainResponse(BaseModel):
     status: str = "success"
+    document_id: str | None = None
     source: str = "local_ollama_rag"
     model: str
     document_type: DocumentCategory = DocumentCategory.GENERAL_CLINICAL
@@ -55,6 +56,7 @@ class ReportChatRequest(BaseModel):
     question: str = Field(..., min_length=2)
     report_text: str = ""
     document_type: str = "general_clinical"
+    document_id: str | None = None
     history: list[ReportChatMessage] = Field(default_factory=list)
 
 

@@ -15,6 +15,8 @@ COPY services/backend-api/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY schemas/ ./schemas/
+COPY services/__init__.py ./services/__init__.py
+COPY services/common ./services/common/
 COPY services/rag/app ./services/rag/app/
 COPY services/backend-api/app ./app/
 

@@ -1,0 +1,44 @@
+# ==========================================
+# MediScript-AI — Production TLS Reverse Proxy Override (Caddy)
+# Usage:
+#   APP_DOMAIN=mediscript.example.com \
+#   ALLOWED_ORIGINS=https://mediscript.example.com \
+#   NEXT_PUBLIC_API_URL=https://mediscript.example.com/api \
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# ==========================================
+
+services:
+  backend-api:
+    ports: []
+    environment:
+      ENV: production
+      COOKIE_SECURE: "true"
+      TRUST_PROXY_HEADERS: "true"
+
+  frontend:
+    ports: []
+
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: mediscript_caddy
+    restart: unless-stopped
+    networks:
+      - public_net
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN for TLS certificate issuance}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend-api:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:

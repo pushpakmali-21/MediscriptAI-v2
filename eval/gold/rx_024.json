@@ -3,66 +3,67 @@
   "variant": "noisy",
   "medications": [
     {
-      "brand_name": "Rantac 150",
-      "generic_name": "Ranitidine",
-      "strength": "150mg",
+      "brand_name": "Combiflam",
+      "generic_name": "Ibuprofen and Paracetamol",
+      "strength": "400mg+325mg",
       "form": "Tab",
-      "dosage_shorthand": "BD",
+      "dosage_shorthand": "1-0-1",
       "dosage_canonical": {
         "morning": "1",
         "afternoon": null,
         "evening": null,
         "night": "1",
-        "with_food": "before",
+        "with_food": "after",
         "as_needed": false,
-        "duration_days": 7
+        "duration_days": 3
       },
-      "duration": "x 7 days",
-      "instructions": "before food"
+      "duration": "x 3 days",
+      "instructions": "after food"
     },
     {
-      "brand_name": "Pan 40",
-      "generic_name": "Pantoprazole",
-      "strength": "40mg",
+      "brand_name": "Dolo 650",
+      "generic_name": "Paracetamol",
+      "strength": "650mg",
       "form": "Tab",
-      "dosage_shorthand": "OD",
+      "dosage_shorthand": "1-0-1",
       "dosage_canonical": {
         "morning": "1",
         "afternoon": null,
         "evening": null,
-        "night": null,
-        "with_food": "before",
+        "night": "1",
+        "with_food": "after",
         "as_needed": false,
-        "duration_days": 14
+        "duration_days": 5
       },
-      "duration": "x 2 weeks",
-      "instructions": "before food"
+      "duration": "x 5 days",
+      "instructions": "after food"
     }
   ],
   "diagnoses": [
     "c/o fever, cough x 3 days",
     "Dx: URTI"
   ],
-  "general_notes": "",
+  "general_notes": "Blood test after 3 days",
   "raw_text_lines": [
-    "1. Tab. Rantac 150 150mg",
-    "BD x 7 days (before food)",
-    "2. Tab. Pan 40 40mg",
-    "OD x 2 weeks (before food)"
+    "1. Tab. Combiflam 400mg+325mg",
+    "1-0-1 x 3 days (after food)",
+    "2. Tab. Dolo 650 650mg",
+    "1-0-1 x 5 days (after food)"
   ],
   "rendered_lines": [
-    "Dr. R. Sharma, MBBS, MD",
-    "City Hospital, Mumbai",
-    "Reg No: MH/12345",
-    "Patient: Mr. REDACTED / M / 33y",
-    "Date: 13/2/2026",
+    "SYNTHETIC RX SAMPLE (NON-CLINICAL)",
+    "[FACILITY REDACTED]",
+    "[CLINICIAN REDACTED]",
+    "Patient: [PATIENT REDACTED] / F / Adult",
+    "Date: [DATE REDACTED]",
     "c/o fever, cough x 3 days",
     "Dx: URTI",
     "Rx",
-    "1. Tab. Rantac 150 150mg",
-    "BD x 7 days (before food)",
-    "2. Tab. Pan 40 40mg",
-    "OD x 2 weeks (before food)",
-    "Dr. Signature"
+    "1. Tab. Combiflam 400mg+325mg",
+    "1-0-1 x 3 days (after food)",
+    "2. Tab. Dolo 650 650mg",
+    "1-0-1 x 5 days (after food)",
+    "Blood test after 3 days",
+    "[SIGNATURE REDACTED]"
   ]
 }

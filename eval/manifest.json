@@ -1,0 +1,505 @@
+{
+  "policy": "eval/fixtures/real/ is gitignored and requires explicit written patient consent + full redaction before local-only storage.",
+  "synthetic_fixtures": [
+    {
+      "id": "rx_001",
+      "variant": "printed",
+      "files": [
+        "eval/fixtures/synthetic/rx_001.png",
+        "eval/gold/rx_001.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_002",
+      "variant": "printed",
+      "files": [
+        "eval/fixtures/synthetic/rx_002.png",
+        "eval/gold/rx_002.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_003",
+      "variant": "printed",
+      "files": [
+        "eval/fixtures/synthetic/rx_003.png",
+        "eval/gold/rx_003.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_004",
+      "variant": "printed",
+      "files": [
+        "eval/fixtures/synthetic/rx_004.png",
+        "eval/gold/rx_004.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_005",
+      "variant": "printed",
+      "files": [
+        "eval/fixtures/synthetic/rx_005.png",
+        "eval/gold/rx_005.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_006",
+      "variant": "printed",
+      "files": [
+        "eval/fixtures/synthetic/rx_006.png",
+        "eval/gold/rx_006.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_007",
+      "variant": "printed",
+      "files": [
+        "eval/fixtures/synthetic/rx_007.png",
+        "eval/gold/rx_007.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_008",
+      "variant": "printed",
+      "files": [
+        "eval/fixtures/synthetic/rx_008.png",
+        "eval/gold/rx_008.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_009",
+      "variant": "printed",
+      "files": [
+        "eval/fixtures/synthetic/rx_009.png",
+        "eval/gold/rx_009.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_010",
+      "variant": "printed",
+      "files": [
+        "eval/fixtures/synthetic/rx_010.png",
+        "eval/gold/rx_010.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_011",
+      "variant": "printed",
+      "files": [
+        "eval/fixtures/synthetic/rx_011.png",
+        "eval/gold/rx_011.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_012",
+      "variant": "printed",
+      "files": [
+        "eval/fixtures/synthetic/rx_012.png",
+        "eval/gold/rx_012.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_013",
+      "variant": "handwritten",
+      "files": [
+        "eval/fixtures/synthetic/rx_013.png",
+        "eval/gold/rx_013.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_014",
+      "variant": "handwritten",
+      "files": [
+        "eval/fixtures/synthetic/rx_014.png",
+        "eval/gold/rx_014.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_015",
+      "variant": "handwritten",
+      "files": [
+        "eval/fixtures/synthetic/rx_015.png",
+        "eval/gold/rx_015.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_016",
+      "variant": "handwritten",
+      "files": [
+        "eval/fixtures/synthetic/rx_016.png",
+        "eval/gold/rx_016.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_017",
+      "variant": "handwritten",
+      "files": [
+        "eval/fixtures/synthetic/rx_017.png",
+        "eval/gold/rx_017.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_018",
+      "variant": "handwritten",
+      "files": [
+        "eval/fixtures/synthetic/rx_018.png",
+        "eval/gold/rx_018.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_019",
+      "variant": "handwritten",
+      "files": [
+        "eval/fixtures/synthetic/rx_019.png",
+        "eval/gold/rx_019.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_020",
+      "variant": "handwritten",
+      "files": [
+        "eval/fixtures/synthetic/rx_020.png",
+        "eval/gold/rx_020.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_021",
+      "variant": "noisy",
+      "files": [
+        "eval/fixtures/synthetic/rx_021.png",
+        "eval/gold/rx_021.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_022",
+      "variant": "noisy",
+      "files": [
+        "eval/fixtures/synthetic/rx_022.png",
+        "eval/gold/rx_022.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_023",
+      "variant": "noisy",
+      "files": [
+        "eval/fixtures/synthetic/rx_023.png",
+        "eval/gold/rx_023.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_024",
+      "variant": "noisy",
+      "files": [
+        "eval/fixtures/synthetic/rx_024.png",
+        "eval/gold/rx_024.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    },
+    {
+      "id": "rx_025",
+      "variant": "noisy",
+      "files": [
+        "eval/fixtures/synthetic/rx_025.png",
+        "eval/gold/rx_025.json"
+      ],
+      "source": "scripts/generate_test_prescriptions.py",
+      "license": "MIT / Project-authored synthetic evaluation fixture",
+      "consent": "100% synthetic fixture generated programmatically; no real patient or clinician data.",
+      "deidentified": true,
+      "pii_audit": {
+        "names_removed": true,
+        "phone_numbers_removed": true,
+        "mrns_removed": true,
+        "barcodes_qr_checked": true,
+        "facility_letterheads_removed": true,
+        "exif_metadata_stripped": true
+      }
+    }
+  ]
+}

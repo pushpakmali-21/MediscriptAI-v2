@@ -3,9 +3,27 @@
   "variant": "handwritten",
   "medications": [
     {
-      "brand_name": "Combiflam",
-      "generic_name": "Ibuprofen and Paracetamol",
-      "strength": "400mg+325mg",
+      "brand_name": "Amoxicillin",
+      "generic_name": "Amoxicillin",
+      "strength": "250mg/5ml",
+      "form": "Syr",
+      "dosage_shorthand": "TDS",
+      "dosage_canonical": {
+        "morning": "1",
+        "afternoon": "1",
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": 5
+      },
+      "duration": "x 5 days",
+      "instructions": "5ml after food"
+    },
+    {
+      "brand_name": "Dolo 650",
+      "generic_name": "Paracetamol",
+      "strength": "650mg",
       "form": "Tab",
       "dosage_shorthand": "1-0-1",
       "dosage_canonical": {
@@ -15,45 +33,9 @@
         "night": "1",
         "with_food": "after",
         "as_needed": false,
-        "duration_days": 3
+        "duration_days": 5
       },
-      "duration": "x 3 days",
-      "instructions": "after food"
-    },
-    {
-      "brand_name": "Shelcal 500",
-      "generic_name": "Calcium Carbonate and Vitamin D3",
-      "strength": "500mg",
-      "form": "Tab",
-      "dosage_shorthand": "OD",
-      "dosage_canonical": {
-        "morning": null,
-        "afternoon": null,
-        "evening": null,
-        "night": "1",
-        "with_food": "after",
-        "as_needed": false,
-        "duration_days": 30
-      },
-      "duration": "x 1 month",
-      "instructions": "at bedtime"
-    },
-    {
-      "brand_name": "Augmentin 625",
-      "generic_name": "Amoxicillin and Clavulanate Potassium",
-      "strength": "625mg",
-      "form": "Tab",
-      "dosage_shorthand": "1-0-1",
-      "dosage_canonical": {
-        "morning": "1",
-        "afternoon": null,
-        "evening": null,
-        "night": "1",
-        "with_food": "after",
-        "as_needed": false,
-        "duration_days": 7
-      },
-      "duration": "x 7 days",
+      "duration": "x 5 days",
       "instructions": "after food"
     }
   ],
@@ -62,28 +44,24 @@
   ],
   "general_notes": "Follow up in 2 weeks",
   "raw_text_lines": [
-    "1. Tab. Combiflam 400mg+325mg",
-    "1-0-1 x 3 days (after food)",
-    "2. Tab. Shelcal 500 500mg",
-    "OD x 1 month (at bedtime)",
-    "3. Tab. Augmentin 625 625mg",
-    "1-0-1 x 7 days (after food)"
+    "1. Syr. Amoxicillin 250mg/5ml",
+    "TDS x 5 days (5ml after food)",
+    "2. Tab. Dolo 650 650mg",
+    "1-0-1 x 5 days (after food)"
   ],
   "rendered_lines": [
-    "Dr. R. Sharma, MBBS, MD",
-    "City Hospital, Mumbai",
-    "Reg No: MH/12345",
-    "Patient: Mr. REDACTED / M / 66y",
-    "Date: 18/3/2026",
+    "SYNTHETIC PRESCRIPTION FIXTURE",
+    "[FACILITY REDACTED]",
+    "[CLINICIAN REDACTED]",
+    "Patient: [PATIENT REDACTED] / F / Adult",
+    "Date: [DATE REDACTED]",
     "Dx: Gastritis",
     "Rx",
-    "1. Tab. Combiflam 400mg+325mg",
-    "1-0-1 x 3 days (after food)",
-    "2. Tab. Shelcal 500 500mg",
-    "OD x 1 month (at bedtime)",
-    "3. Tab. Augmentin 625 625mg",
-    "1-0-1 x 7 days (after food)",
+    "1. Syr. Amoxicillin 250mg/5ml",
+    "TDS x 5 days (5ml after food)",
+    "2. Tab. Dolo 650 650mg",
+    "1-0-1 x 5 days (after food)",
     "Follow up in 2 weeks",
-    "Dr. Signature"
+    "[SIGNATURE REDACTED]"
   ]
 }

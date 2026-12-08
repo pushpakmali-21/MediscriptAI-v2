@@ -3,67 +3,67 @@
   "variant": "printed",
   "medications": [
     {
-      "brand_name": "Dolo 650",
-      "generic_name": "Paracetamol",
-      "strength": "650mg",
+      "brand_name": "Shelcal 500",
+      "generic_name": "Calcium Carbonate and Vitamin D3",
+      "strength": "500mg",
       "form": "Tab",
-      "dosage_shorthand": "1-0-1",
+      "dosage_shorthand": "OD",
+      "dosage_canonical": {
+        "morning": null,
+        "afternoon": null,
+        "evening": null,
+        "night": "1",
+        "with_food": "after",
+        "as_needed": false,
+        "duration_days": 30
+      },
+      "duration": "x 1 month",
+      "instructions": "at bedtime"
+    },
+    {
+      "brand_name": "Monocef 500",
+      "generic_name": "Ceftriaxone",
+      "strength": "500mg",
+      "form": "Inj",
+      "dosage_shorthand": "BD",
       "dosage_canonical": {
         "morning": "1",
         "afternoon": null,
         "evening": null,
         "night": "1",
-        "with_food": "after",
+        "with_food": null,
         "as_needed": false,
         "duration_days": 5
       },
       "duration": "x 5 days",
-      "instructions": "after food"
-    },
-    {
-      "brand_name": "Augmentin 625",
-      "generic_name": "Amoxicillin and Clavulanate Potassium",
-      "strength": "625mg",
-      "form": "Tab",
-      "dosage_shorthand": "1-0-1",
-      "dosage_canonical": {
-        "morning": "1",
-        "afternoon": null,
-        "evening": null,
-        "night": "1",
-        "with_food": "after",
-        "as_needed": false,
-        "duration_days": 7
-      },
-      "duration": "x 7 days",
-      "instructions": "after food"
+      "instructions": "IV"
     }
   ],
   "diagnoses": [
-    "c/o loose stools x 2 days",
-    "Dx: Acute Gastroenteritis"
+    "c/o fever, cough x 3 days",
+    "Dx: URTI"
   ],
   "general_notes": "Review after 1 week",
   "raw_text_lines": [
-    "1. Tab. Dolo 650 650mg",
-    "1-0-1 x 5 days (after food)",
-    "2. Tab. Augmentin 625 625mg",
-    "1-0-1 x 7 days (after food)"
+    "1. Tab. Shelcal 500 500mg",
+    "OD x 1 month (at bedtime)",
+    "2. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)"
   ],
   "rendered_lines": [
-    "Dr. Priya Patel, MBBS",
-    "Apollo Clinic, Pune",
-    "Reg No: MH/67890",
-    "Patient: Mrs. REDACTED / M / 53y",
-    "Date: 7/12/2026",
-    "c/o loose stools x 2 days",
-    "Dx: Acute Gastroenteritis",
+    "SYNTHETIC PRESCRIPTION FIXTURE",
+    "[FACILITY REDACTED]",
+    "[CLINICIAN REDACTED]",
+    "Patient: [PATIENT REDACTED] / F / Adult",
+    "Date: [DATE REDACTED]",
+    "c/o fever, cough x 3 days",
+    "Dx: URTI",
     "Rx",
-    "1. Tab. Dolo 650 650mg",
-    "1-0-1 x 5 days (after food)",
-    "2. Tab. Augmentin 625 625mg",
-    "1-0-1 x 7 days (after food)",
+    "1. Tab. Shelcal 500 500mg",
+    "OD x 1 month (at bedtime)",
+    "2. Inj. Monocef 500 500mg",
+    "BD x 5 days (IV)",
     "Review after 1 week",
-    "Dr. Signature"
+    "[SIGNATURE REDACTED]"
   ]
 }

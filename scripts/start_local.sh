@@ -7,6 +7,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
+export ENV="${ENV:-development}"
 export USE_LOCAL_LLM=true
 export KMP_DUPLICATE_LIB_OK=TRUE
 export USE_LEGACY_GEMINI=false
@@ -18,6 +19,13 @@ export OLLAMA_VLM_MODEL="${OLLAMA_VLM_MODEL:-qwen3.5:4b}"
 export OLLAMA_EMBED_MODEL="${OLLAMA_EMBED_MODEL:-nomic-embed-text}"
 export RAG_SERVICE_URL="http://127.0.0.1:8003"
 export RAG_STORE_PATH="$ROOT_DIR/data/vector_store"
+export COOKIE_SECURE="${COOKIE_SECURE:-false}"
+
+# Generate ephemeral random service tokens if not already provided
+INTERNAL_TOKEN_VAL="${INTERNAL_API_TOKEN:-$(.venv/bin/python3 -c 'import secrets; print(secrets.token_urlsafe(32))')}"
+ADMIN_TOKEN_VAL="${ADMIN_API_TOKEN:-$(.venv/bin/python3 -c 'import secrets; print(secrets.token_urlsafe(32))')}"
+export JWT_SECRET_KEY="${JWT_SECRET_KEY:-$(.venv/bin/python3 -c 'import secrets; print(secrets.token_urlsafe(32))')}"
+export DATA_ENCRYPTION_KEY="${DATA_ENCRYPTION_KEY:-$(.venv/bin/python3 -c 'import secrets; print(secrets.token_urlsafe(32))')}"
 
 cleanup() {
   echo ""
@@ -32,12 +40,15 @@ if [ ! -f "$RAG_STORE_PATH/index.faiss" ]; then
 fi
 
 echo "Starting RAG service on http://127.0.0.1:8003 ..."
-PYTHONPATH="$ROOT_DIR:$ROOT_DIR/services/rag" \
+INTERNAL_API_TOKEN="$INTERNAL_TOKEN_VAL" ADMIN_API_TOKEN="$ADMIN_TOKEN_VAL" \
+  PYTHONPATH="$ROOT_DIR:$ROOT_DIR/services/rag" \
   .venv/bin/uvicorn services.rag.app.main:app --host 127.0.0.1 --port 8003 &
 RAG_PID=$!
 
 echo "Starting Backend API on http://127.0.0.1:8000 ..."
-PYTHONPATH="$ROOT_DIR:$ROOT_DIR/services/backend-api" \
+# Deliberately omit ADMIN_API_TOKEN from backend-api runtime environment
+INTERNAL_API_TOKEN="$INTERNAL_TOKEN_VAL" \
+  PYTHONPATH="$ROOT_DIR:$ROOT_DIR/services/backend-api" \
   .venv/bin/uvicorn services.backend-api.app.main:app --host 127.0.0.1 --port 8000 &
 BACKEND_PID=$!
 
@@ -52,7 +63,7 @@ echo ""
 echo "MediScript AI Offline Stack Running:"
 echo "  Frontend: http://localhost:3000/scan"
 echo "  Backend:  http://localhost:8000/docs"
-echo "  RAG:      http://localhost:8003/stats"
+echo "  RAG:      http://localhost:8003/health"
 echo "Press Ctrl+C to stop all services."
 
 wait

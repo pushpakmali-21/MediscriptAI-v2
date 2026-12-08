@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -9,6 +10,7 @@ import {
   type BackendHealthStatus,
 } from "@/lib/api";
 import { usePrescriptionStore } from "@/store/usePrescriptionStore";
+import { useUserStore } from "@/store/useUserStore";
 import { Button } from "@/components/ui/Button";
 
 const MAX_FILE_SIZE_MB = 15;
@@ -48,6 +50,7 @@ export default function ScanPage() {
   const previewTransferredRef = useRef(false);
   const router = useRouter();
   const setReportResult = usePrescriptionStore((state) => state.setReportResult);
+  const { isAuthenticated, isAuthChecked } = useUserStore();
 
   useEffect(() => {
     checkBackendHealth().then((info) => {
@@ -135,7 +138,7 @@ export default function ScanPage() {
         inputMode === "file" ? file : null,
         inputMode === "file" ? previewUrl : null,
       );
-      router.push(`/results/${crypto.randomUUID()}`);
+      router.push(`/results/${result.document_id || crypto.randomUUID()}`);
     } catch (error) {
       setProcessingError(
         error instanceof Error
@@ -171,6 +174,19 @@ export default function ScanPage() {
             prescription. All processing runs locally on your machine using Ollama and
             verified medical references.
           </p>
+          {isAuthChecked && !isAuthenticated && (
+            <div className="mt-4 mx-auto max-w-xl rounded-lg border border-brand/30 bg-brand-light px-4 py-3 text-xs text-brand-dark">
+              Sign in required to analyze documents.{" "}
+              <Link href="/login" className="font-semibold underline">
+                Sign in
+              </Link>{" "}
+              or{" "}
+              <Link href="/register" className="font-semibold underline">
+                create an account
+              </Link>
+              .
+            </div>
+          )}
         </div>
 
         {/* Document Type Selector */}

@@ -133,8 +133,17 @@ async def test_explain_report_endpoint_with_mocked_rag_and_gemma(monkeypatch):
     monkeypatch.setattr(main, "explain_medical_report", fake_explain)
 
     async with AsyncClient(
-        transport=ASGITransport(app=main.app), base_url="http://test"
+        transport=ASGITransport(app=main.app), base_url="https://test"
     ) as client:
+        reg = await client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "report_tester@example.com",
+                "password": "StrongPassword123!",
+                "name": "Report Tester",
+            },
+        )
+        assert reg.status_code == 201
         resp = await client.post(
             "/api/v1/explain-report",
             data={
@@ -155,8 +164,17 @@ async def test_explain_report_endpoint_with_mocked_rag_and_gemma(monkeypatch):
 @pytest.mark.asyncio
 async def test_chat_endpoint_blocks_high_risk_questions_without_llm():
     async with AsyncClient(
-        transport=ASGITransport(app=main.app), base_url="http://test"
+        transport=ASGITransport(app=main.app), base_url="https://test"
     ) as client:
+        reg = await client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "chat_tester@example.com",
+                "password": "StrongPassword123!",
+                "name": "Chat Tester",
+            },
+        )
+        assert reg.status_code == 201
         resp = await client.post(
             "/api/v1/chat",
             json={

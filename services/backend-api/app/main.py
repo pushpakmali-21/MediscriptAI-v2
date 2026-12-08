@@ -1,23 +1,43 @@
 """
 MediScript-AI Central Backend & Orchestration API.
-Coordinates local Vision/VLM, Entity Extraction, Medical RAG, and Safety Guardrails.
+Coordinates authenticated requests, local Vision/VLM, Entity Extraction,
+Medical RAG, D2 encrypted storage, and 3-tier Safety Guardrails.
 """
 
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import hmac
 import json
 import logging
 import os
 import re
+import secrets
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import FastAPI, Form, HTTPException, UploadFile, status
+from fastapi import (
+    Depends,
+    FastAPI,
+    Form,
+    Header,
+    HTTPException,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
 from schemas.rag import SafetyTier
 from schemas.report import (
@@ -26,7 +46,40 @@ from schemas.report import (
     ReportChatResponse,
     ReportExplainResponse,
 )
+from services.common.auth import (
+    internal_auth_headers,
+    is_production_env,
+    read_secret,
+)
+from services.common.upload_validator import (
+    BodySizeLimitMiddleware,
+    UploadValidationError,
+    get_request_timeout_seconds,
+    read_upload_limited,
+    upload_validation_exception_handler,
+    validate_upload_bytes,
+)
 
+from .auth import (
+    REFRESH_COOKIE_NAME,
+    AdminResetPasswordRequest,
+    AuthenticatedUser,
+    LoginRequest,
+    RegisterRequest,
+    clear_auth_cookies,
+    create_access_token,
+    get_current_user,
+    get_refresh_token_days,
+    hash_password,
+    hash_refresh_token,
+    issue_session_cookies,
+    set_auth_cookies,
+    validate_auth_config,
+    verify_password,
+)
+from .cache import DocumentCache, get_cache
+from .crypto import validate_encryption_config
+from .database import Database, get_db
 from .ollama_client import (
     MEDICAL_DISCLAIMER,
     OLLAMA_MODEL,
@@ -38,13 +91,14 @@ from .ollama_client import (
     is_ollama_available,
 )
 from .pdf_utils import ExtractedDocument, extract_document_details
-from .rag_bridge import format_rag_results, retrieve_chunks
+from .rag_bridge import delete_document_vectors, format_rag_results, retrieve_chunks
 from .report_analyzer import (
     build_safety_redirect_message,
     classify_document,
     classify_question_safety,
     extract_medical_terms,
 )
+from .retention import nightly_retention_loop
 
 load_dotenv(Path(__file__).resolve().parents[3] / ".env")
 logger = logging.getLogger(__name__)
@@ -56,47 +110,94 @@ except ImportError:
     genai = None
     types = None
 
-app = FastAPI(
-    title="MediScript-AI Orchestration API",
-    version="0.2.0",
-    description="Local-first backend orchestrating document OCR/VLM, medical RAG retrieval, and plain-English explanation.",
-)
-
-_raw_origins = os.environ.get(
-    "ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
-)
-_allowed_origins = [o.strip() for o in _raw_origins.split(",") if o.strip()]
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=_allowed_origins,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["*"],
-)
-
 VISION_SERVICE_URL = os.environ.get("VISION_SERVICE_URL", "http://vision:8001")
 EXTRACTION_SERVICE_URL = os.environ.get(
     "EXTRACTION_SERVICE_URL", "http://extraction:8002"
 )
 RAG_SERVICE_URL = os.environ.get("RAG_SERVICE_URL", "http://rag:8003")
 
+ALLOWED_METHODS = ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+ALLOWED_HEADERS = [
+    "Content-Type",
+    "Authorization",
+    "X-Request-ID",
+    "Accept",
+    "X-Local-Admin-Secret",
+]
 
-@app.get("/health", status_code=status.HTTP_200_OK)
-async def health_check() -> dict[str, Any]:
-    ollama_info = await get_ollama_status()
-    return {
-        "service": "backend",
-        "status": "healthy",
-        "version": "0.2.0",
-        "local_llm_default": os.environ.get("USE_LOCAL_LLM", "true").lower() == "true",
-        "ollama": {
-            "available": ollama_info["available"],
-            "model": OLLAMA_MODEL,
-            "vlm_model": OLLAMA_VLM_MODEL,
-            "installed_models": ollama_info["models"],
-        },
-    }
+
+class UserProfilePayload(BaseModel):
+    name: str = Field(default="", max_length=120)
+    age: str = Field(default="", max_length=16)
+    weight: str = Field(default="", max_length=16)
+    allergies: list[str] = Field(default_factory=list)
+    chronic_conditions: list[str] = Field(default_factory=list)
+    current_medications: list[str] = Field(default_factory=list)
+    pregnancy_flag: bool = False
+
+
+def parse_allowed_origins(
+    raw_origins: str | None = None,
+    env: str | None = None,
+) -> tuple[list[str], bool]:
+    """
+    Parse ALLOWED_ORIGINS into an explicit list.
+    Refuses startup if wildcard '*' is present while ENV=production.
+    Returns (origins, allow_credentials).
+    """
+    env_name = (
+        (env if env is not None else os.environ.get("ENV", "development"))
+        .strip()
+        .lower()
+    )
+    raw = (
+        raw_origins
+        if raw_origins is not None
+        else os.environ.get(
+            "ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
+        )
+    )
+    origins = [o.strip() for o in raw.split(",") if o.strip()]
+    has_wildcard = any("*" in origin for origin in origins)
+
+    if env_name == "production" and (not origins or has_wildcard):
+        raise RuntimeError(
+            "ALLOWED_ORIGINS cannot be empty or contain '*' when ENV=production."
+        )
+
+    allow_credentials = bool(origins) and not has_wildcard
+    return origins, allow_credentials
+
+
+def _rate_limit_key(request: Request) -> str:
+    if os.environ.get("TRUST_PROXY_HEADERS", "false").strip().lower() == "true":
+        xff = request.headers.get("x-forwarded-for", "").strip()
+        if xff:
+            return xff.split(",")[0].strip()
+    return get_remote_address(request)
+
+
+def _limit_login() -> str:
+    return os.environ.get("RATE_LIMIT_LOGIN", "10/minute")
+
+
+def _limit_register() -> str:
+    return os.environ.get("RATE_LIMIT_REGISTER", "5/minute")
+
+
+def _limit_upload() -> str:
+    return os.environ.get("RATE_LIMIT_UPLOAD", "10/minute")
+
+
+def _limit_chat() -> str:
+    return os.environ.get("RATE_LIMIT_CHAT", "20/minute")
+
+
+limiter = Limiter(
+    key_func=_rate_limit_key,
+    storage_uri=os.environ.get("RATELIMIT_STORAGE_URI", "memory://"),
+    headers_enabled=False,
+)
 
 
 def _parse_gemini_json(response_text: str) -> dict[str, Any]:
@@ -145,7 +246,6 @@ async def _gather_rag_for_text(
     """Query local RAG using extracted medical terms + document snippets across pages."""
     raw_results: list[dict[str, Any]] = []
 
-    # 1. Primary multi-term + opening summary query
     lead_query = " ".join(terms[:8]) if terms else text[:400]
     primary_hits = await retrieve_chunks(
         query=lead_query,
@@ -155,7 +255,6 @@ async def _gather_rag_for_text(
     )
     raw_results.extend(primary_hits)
 
-    # 2. If document is multi-page/long, query middle/tail section terms too
     if len(text) > 2000:
         tail_terms = terms[8:16]
         tail_query = " ".join(tail_terms) if tail_terms else text[-600:]
@@ -170,370 +269,1011 @@ async def _gather_rag_for_text(
     return format_rag_results(raw_results, report_text=text)
 
 
-def _parse_user_profile(profile_raw: str | None) -> Any:
+def _parse_user_profile(
+    profile_raw: str | None,
+    saved_profile: dict[str, Any] | None = None,
+) -> Any:
     from .safety.classifier import UserProfile
 
-    if not profile_raw:
-        return UserProfile()
-    try:
-        return UserProfile(**json.loads(profile_raw))
-    except (json.JSONDecodeError, ValueError, TypeError) as exc:
-        logger.warning("Failed to parse user profile: %s", exc)
-        return UserProfile()
-
-
-@app.post("/api/v1/explain-report", response_model=ReportExplainResponse)
-async def explain_report_endpoint(
-    file: UploadFile | None = None,
-    report_text: str | None = Form(None),
-    doc_type: str | None = Form(None),
-    profile: str | None = Form(None),
-    use_vlm: bool = Form(True),
-) -> ReportExplainResponse:
-    """
-    Accepts any uploaded medical report (biopsy, oncology, lab, radiology, or
-    prescription PDF/image/text) or pasted text, extracts content locally, retrieves
-    verified medical definitions from the local RAG store, and produces a plain-English
-    explanation via Ollama Gemma 7B.
-    """
-    doc_info: ExtractedDocument | None = None
-    if file is not None:
-        file_bytes = await file.read()
-        doc_info = extract_document_details(
-            file_bytes=file_bytes,
-            filename=file.filename or "",
-            content_type=file.content_type or "",
-            prefer_vlm=use_vlm,
-        )
-
-    extracted_text = doc_info.text if doc_info else ""
-    if not extracted_text and report_text:
-        extracted_text = report_text.strip()
-        doc_info = ExtractedDocument(
-            text=extracted_text,
-            page_count=1,
-            extraction_method="pasted_text",
-            confidence=1.0,
-        )
-
-    if not extracted_text or doc_info is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No readable text found. Upload a valid PDF/image/text file or paste report text.",
-        )
-
-    detected_category = classify_document(extracted_text, user_hint=doc_type)
-    terms = extract_medical_terms(extracted_text)
-
-    # Retrieve grounded medical definitions from local RAG
-    rag_context, retrieved_sources, glossary_terms = await _gather_rag_for_text(
-        extracted_text, terms=terms, top_k=10
-    )
-
-    # Extract structured medications/diagnoses if it's a prescription or mentions medications
-    medications: list[dict[str, Any]] = []
-    diagnoses: list[str] = []
-    safety_alerts: list[dict[str, Any]] = []
-
-    if detected_category == DocumentCategory.PRESCRIPTION.value:
+    if profile_raw:
         try:
-            structured = await extract_medical_data_local(extracted_text)
-            raw_meds = structured.get("medications") or []
-            diagnoses = [str(d) for d in (structured.get("diagnoses") or [])]
-
-            from .safety.classifier import process_safety
-
-            user_profile = _parse_user_profile(profile)
-            formatted_meds = [
-                {
-                    "medicine_name": m.get("medicine_name", "Unknown"),
-                    "generic_name": m.get("medicine_name"),
-                    "dosage": m.get("dosage", ""),
-                    "frequency": m.get("frequency", ""),
-                    "duration": m.get("duration", ""),
-                    "instructions": m.get("instructions", ""),
-                    "confidence": float(m.get("confidence", 0.8) or 0.8),
-                    "rag_context": "",
-                }
-                for m in raw_meds
-                if isinstance(m, dict)
-            ]
-            async with httpx.AsyncClient(timeout=5.0) as client:
-                medications = await process_safety(client, formatted_meds, user_profile)
-
-            for med in medications:
-                safety_alerts.extend((med.get("safety") or {}).get("alerts", []))
-                if not med.get("rag_context") and med.get("medicine_name"):
-                    med_hits = await retrieve_chunks(
-                        query=str(med["medicine_name"]),
-                        terms=[str(med["medicine_name"])],
-                        top_k=2,
-                        min_score=0.35,
-                    )
-                    if med_hits:
-                        med["rag_context"] = str(med_hits[0].get("text", ""))[:360]
-        except (httpx.HTTPError, ValueError, TypeError, json.JSONDecodeError) as exc:
-            logger.warning("Optional medication structuring skipped: %s", exc)
-
-    try:
-        llm_result = await explain_medical_report(
-            report_text=extracted_text,
-            rag_context=rag_context,
-            document_type=detected_category,
-        )
-    except (httpx.HTTPError, ValueError, RuntimeError) as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Local Ollama explanation failed: {exc!s}. Ensure Ollama is running with '{OLLAMA_MODEL}'.",
-        ) from exc
-
-    preview = extracted_text[:350] + ("..." if len(extracted_text) > 350 else "")
-    return ReportExplainResponse(
-        status="success",
-        source="local_ollama_rag",
-        model=llm_result["model"],
-        document_type=DocumentCategory(detected_category),
-        extraction_method=doc_info.extraction_method,
-        page_count=doc_info.page_count,
-        text_preview=preview,
-        extracted_text=extracted_text,
-        explanation=llm_result["explanation"],
-        glossary_terms=glossary_terms,
-        retrieved_sources=retrieved_sources,
-        medications=medications,
-        diagnoses=diagnoses,
-        safety_alerts=safety_alerts,
-        disclaimer=llm_result["disclaimer"],
-    )
-
-
-@app.post("/api/v1/chat", response_model=ReportChatResponse)
-async def report_chat_endpoint(req: ReportChatRequest) -> ReportChatResponse:
-    """
-    Follow-up Q&A grounded in the uploaded medical report and local RAG knowledge base.
-    Enforces 3-tier safety routing before calling local Gemma 7B.
-    """
-    question = req.question.strip()
-    safety_tier = classify_question_safety(
-        question, has_report_context=bool(req.report_text.strip())
-    )
-
-    if safety_tier == SafetyTier.SAFETY_GUIDANCE_REDIRECT:
-        return ReportChatResponse(
-            status="success",
-            model=OLLAMA_MODEL,
-            safety_tier=SafetyTier.SAFETY_GUIDANCE_REDIRECT,
-            answer=build_safety_redirect_message(question),
-            retrieved_sources=[],
-            medical_disclaimer=MEDICAL_DISCLAIMER,
-        )
-
-    q_terms = extract_medical_terms(question, max_terms=8)
-    raw_hits = await retrieve_chunks(
-        query=question,
-        terms=q_terms,
-        top_k=5,
-        min_score=0.35,
-    )
-    rag_context, retrieved_sources, _ = format_rag_results(
-        raw_hits, report_text=req.report_text
-    )
-
-    try:
-        answer = await answer_report_question(
-            question=question,
-            report_text=req.report_text,
-            rag_context=rag_context,
-            safety_tier=safety_tier.value,
-            history=[m.model_dump() for m in req.history],
-        )
-    except (httpx.HTTPError, ValueError, RuntimeError) as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Local Ollama chat failed: {exc!s}. Ensure Ollama is running.",
-        ) from exc
-
-    return ReportChatResponse(
-        status="success",
-        model=OLLAMA_MODEL,
-        safety_tier=safety_tier,
-        answer=answer,
-        retrieved_sources=retrieved_sources,
-        medical_disclaimer=MEDICAL_DISCLAIMER,
-    )
-
-
-@app.post("/api/v1/extract", status_code=status.HTTP_200_OK)
-async def extract_prescription(
-    file: UploadFile,
-    profile: str | None = Form(None),
-    use_vlm: bool = Form(True),
-) -> Any:
-    """
-    Prescription extraction endpoint. Defaults to 100% local pipeline (Ollama
-    qwen3.5:4b VLM + EasyOCR + Gemma 7B + local RAG) when USE_LOCAL_LLM is true.
-    """
-    use_local = os.environ.get("USE_LOCAL_LLM", "true").lower() == "true"
-    use_legacy_gemini = os.environ.get("USE_LEGACY_GEMINI", "false").lower() == "true"
-    image_bytes = await file.read()
-
-    if use_legacy_gemini and not use_local:
-        return await _extract_legacy_gemini(file.content_type, image_bytes)
-
-    if use_local:
-        if not await is_ollama_available():
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Local Ollama server is not reachable on localhost:11434.",
-            )
-        doc_info = extract_document_details(
-            file_bytes=image_bytes,
-            filename=file.filename or "",
-            content_type=file.content_type or "",
-            prefer_vlm=use_vlm,
-        )
-        if not doc_info.text:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Could not extract readable text from the uploaded document.",
-            )
+            return UserProfile(**json.loads(profile_raw))
+        except (json.JSONDecodeError, ValueError, TypeError) as exc:
+            logger.warning("Failed to parse user profile: %s", exc)
+    if saved_profile:
         try:
-            extracted = await extract_medical_data_local(doc_info.text)
-        except (httpx.HTTPError, ValueError, json.JSONDecodeError) as exc:
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=f"Local Gemma extraction failed: {exc!s}",
-            ) from exc
-
-        from .safety.classifier import process_safety
-
-        user_profile = _parse_user_profile(profile)
-        raw_meds = extracted.get("medications") or []
-        formatted_meds = []
-        for m in raw_meds:
-            if not isinstance(m, dict):
-                continue
-            med_name = str(m.get("medicine_name") or "Unknown")
-            formatted_meds.append(
-                {
-                    "medicine_name": med_name,
-                    "generic_name": med_name,
-                    "dosage": str(m.get("dosage") or ""),
-                    "frequency": str(m.get("frequency") or ""),
-                    "duration": str(m.get("duration") or ""),
-                    "instructions": str(m.get("instructions") or ""),
-                    "confidence": float(m.get("confidence", 0.8) or 0.8),
-                    "rag_context": "",
-                }
+            return UserProfile(
+                allergies=list(saved_profile.get("allergies") or []),
+                chronic_conditions=list(saved_profile.get("chronic_conditions") or []),
+                current_medications=list(
+                    saved_profile.get("current_medications") or []
+                ),
+                pregnancy_flag=bool(saved_profile.get("pregnancy_flag", False)),
             )
+        except (ValueError, TypeError):
+            pass
+    return UserProfile()
 
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            enriched_meds = await process_safety(client, formatted_meds, user_profile)
 
-        for med in enriched_meds:
-            if not med.get("rag_context") and med.get("medicine_name"):
-                hits = await retrieve_chunks(
-                    query=str(med["medicine_name"]),
-                    terms=[str(med["medicine_name"])],
-                    top_k=1,
-                    min_score=0.35,
-                )
-                if hits:
-                    med["rag_context"] = str(hits[0].get("text", ""))[:360]
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    validate_auth_config()
+    validate_encryption_config()
+    get_db().init_schema()
 
+    retention_task: asyncio.Task[None] | None = None
+    if os.environ.get("ENABLE_RETENTION_SCHEDULER", "false").strip().lower() == "true":
+        retention_task = asyncio.create_task(
+            nightly_retention_loop(delete_vectors_fn=delete_document_vectors)
+        )
+    try:
+        yield
+    finally:
+        if retention_task is not None:
+            retention_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await retention_task
+
+
+def create_app() -> FastAPI:
+    allowed_origins, allow_credentials = parse_allowed_origins()
+    validate_auth_config()
+    validate_encryption_config()
+
+    is_prod = is_production_env()
+    application = FastAPI(
+        title="MediScript-AI Orchestration API",
+        version="0.3.0",
+        description=(
+            "Authenticated, local-first educational backend orchestrating document OCR/VLM, "
+            "medical RAG retrieval, D2 encrypted storage, and plain-English explanation."
+        ),
+        lifespan=lifespan,
+        docs_url=None if is_prod else "/docs",
+        redoc_url=None if is_prod else "/redoc",
+        openapi_url=None if is_prod else "/openapi.json",
+    )
+
+    application.state.limiter = limiter
+    application.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    application.add_exception_handler(
+        UploadValidationError, upload_validation_exception_handler
+    )
+
+    application.add_middleware(BodySizeLimitMiddleware)
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=allowed_origins,
+        allow_credentials=allow_credentials,
+        allow_methods=ALLOWED_METHODS,
+        allow_headers=ALLOWED_HEADERS,
+    )
+
+    _register_routes(application)
+    return application
+
+
+CurrentUserDep = Annotated[AuthenticatedUser, Depends(get_current_user)]
+DbDep = Annotated[Database, Depends(get_db)]
+CacheDep = Annotated[DocumentCache, Depends(get_cache)]
+
+
+def _register_routes(application: FastAPI) -> None:
+    @application.get("/health", status_code=status.HTTP_200_OK)
+    async def health_check() -> dict[str, Any]:
+        ollama_info = await get_ollama_status()
         return {
-            "medications": enriched_meds,
-            "diagnoses": [str(d) for d in (extracted.get("diagnoses") or [])],
-            "general_notes": str(extracted.get("general_notes") or ""),
-            "extracted_text": doc_info.text,
-            "status": "success",
-            "source": f"local_ollama ({doc_info.extraction_method} + {OLLAMA_MODEL})",
-            "pipeline_status": {
-                "vision": doc_info.extraction_method,
-                "extraction": OLLAMA_MODEL,
-                "rag": "local_faiss",
-                "safety": "3_tier",
+            "service": "backend",
+            "status": "healthy",
+            "version": "0.3.0",
+            "local_llm_default": os.environ.get("USE_LOCAL_LLM", "true").lower()
+            == "true",
+            "ollama": {
+                "available": ollama_info["available"],
+                "model": OLLAMA_MODEL,
+                "vlm_model": OLLAMA_VLM_MODEL,
+                "installed_models": ollama_info["models"],
             },
         }
 
-    # Microservice pipeline (when USE_LOCAL_LLM=false and USE_LEGACY_GEMINI=false)
-    pipeline_status = {
-        "vision": "pending",
-        "extraction": "pending",
-        "rag": "pending",
-        "safety": "pending",
-    }
-
-    timeout = httpx.Timeout(20.0, connect=5.0)
-    async with httpx.AsyncClient(timeout=timeout) as client:
-        try:
-            files = {"file": (file.filename, image_bytes, file.content_type)}
-            vision_resp = await call_with_retry(
-                client, "POST", f"{VISION_SERVICE_URL}/ocr", files=files, retries=1
-            )
-            vision_data = vision_resp.json()
-            pipeline_status["vision"] = "ok"
-        except httpx.HTTPError as exc:
-            pipeline_status["vision"] = "failed"
+    # ── Authentication Routes ──────────────────────────────────────
+    @application.post("/api/v1/auth/register", status_code=status.HTTP_201_CREATED)
+    @limiter.limit(_limit_register)
+    async def register_user(
+        request: Request,
+        payload: RegisterRequest,
+        response: Response,
+        db: DbDep,
+    ) -> dict[str, Any]:
+        _ = request
+        email = payload.email.strip().lower()
+        if "@" not in email or "." not in email.split("@", 1)[-1]:
             raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=f"Vision service failed: {exc!s}",
-            ) from exc
-
-        try:
-            extract_resp = await call_with_retry(
-                client,
-                "POST",
-                f"{EXTRACTION_SERVICE_URL}/extract",
-                json=vision_data,
-                retries=1,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Please provide a valid email address.",
             )
-            extraction_data = extract_resp.json()
-            pipeline_status["extraction"] = "ok"
-        except httpx.HTTPError as exc:
-            pipeline_status["extraction"] = "failed"
+        if db.get_user_by_email(email):
             raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=f"Extraction service failed: {exc!s}",
-            ) from exc
+                status_code=status.HTTP_409_CONFLICT,
+                detail="An account with this email already exists.",
+            )
 
-        from .safety.classifier import process_safety
-
-        user_profile = _parse_user_profile(profile)
-        medications = extraction_data.get("medications", [])
-        formatted_meds = [
+        pw_hash = hash_password(payload.password)
+        user = db.create_user(email=email, password_hash=pw_hash, name=payload.name)
+        db.upsert_profile(
+            user["id"],
             {
-                "medicine_name": m.get("name_normalized") or m.get("name_raw"),
-                "generic_name": m.get("generic_name"),
-                "dosage": (m.get("dosage") or {}).get("raw", ""),
-                "dosage_parsed": m.get("dosage"),
-                "frequency": (m.get("dosage") or {}).get("raw", ""),
-                "duration": str((m.get("dosage") or {}).get("duration_days", "")),
-                "instructions": "",
-                "confidence": m.get("confidence", 0.0),
-                "needs_review": m.get("needs_review", False),
-                "rag_context": "",
-            }
-            for m in medications
-        ]
-        try:
-            enriched_meds = await process_safety(client, formatted_meds, user_profile)
-            pipeline_status["rag"] = "ok"
-            pipeline_status["safety"] = "ok"
-        except (httpx.RequestError, ValueError, TypeError) as exc:
-            logger.warning("RAG/Safety failure: %s", exc)
-            enriched_meds = formatted_meds
-            pipeline_status["rag"] = "degraded"
-            pipeline_status["safety"] = "degraded"
+                "name": payload.name.strip() or email.split("@")[0],
+                "age": "",
+                "weight": "",
+                "allergies": [],
+                "chronic_conditions": [],
+                "current_medications": [],
+                "pregnancy_flag": False,
+            },
+        )
+        issue_session_cookies(response, db, user)
+        logger.info("Registered user_id=%s", user["id"])
+        return {"status": "registered", "user": user}
 
+    @application.post("/api/v1/auth/login", status_code=status.HTTP_200_OK)
+    @limiter.limit(_limit_login)
+    async def login_user(
+        request: Request,
+        payload: LoginRequest,
+        response: Response,
+        db: DbDep,
+    ) -> dict[str, Any]:
+        _ = request
+        user = db.get_user_by_email(payload.email)
+        if not user or not verify_password(
+            payload.password, str(user["password_hash"])
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid email or password.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        issue_session_cookies(response, db, user)
+        logger.info("User login succeeded user_id=%s", user["id"])
         return {
-            "medications": enriched_meds,
-            "diagnoses": extraction_data.get("diagnoses", []),
-            "general_notes": extraction_data.get("general_notes", ""),
-            "pipeline_status": pipeline_status,
-            "status": "success",
-            "source": "pipeline",
+            "status": "authenticated",
+            "user": {
+                "id": user["id"],
+                "email": user["email"],
+                "name": user.get("name", ""),
+                "role": user.get("role", "user"),
+                "created_at": user.get("created_at", ""),
+            },
         }
+
+    @application.post("/api/v1/auth/refresh", status_code=status.HTTP_200_OK)
+    async def refresh_session(
+        request: Request,
+        response: Response,
+        db: DbDep,
+    ) -> dict[str, Any]:
+        raw_refresh = request.cookies.get(REFRESH_COOKIE_NAME)
+        if not raw_refresh:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Missing refresh token.",
+            )
+
+        token_hash = hash_refresh_token(raw_refresh)
+        record = db.get_refresh_token_by_hash(token_hash)
+        if not record:
+            clear_auth_cookies(response)
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid refresh token.",
+            )
+
+        # Reuse detection: revoked refresh token presented again -> revoke family
+        if record.get("revoked_at") is not None:
+            db.revoke_token_family(str(record["family_id"]))
+            clear_auth_cookies(response)
+            logger.warning(
+                "Refresh token reuse detected for user_id=%s family_id=%s; family revoked.",
+                record["user_id"],
+                record["family_id"],
+            )
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Refresh token has already been used or revoked.",
+            )
+
+        exp_raw = record["expires_at"]
+        exp_dt = (
+            exp_raw
+            if isinstance(exp_raw, datetime)
+            else datetime.fromisoformat(str(exp_raw))
+        )
+        if exp_dt.tzinfo is None:
+            exp_dt = exp_dt.replace(tzinfo=UTC)
+        if exp_dt <= datetime.now(UTC):
+            db.revoke_refresh_token_by_hash(token_hash)
+            clear_auth_cookies(response)
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Refresh token expired.",
+            )
+
+        user = db.get_user_by_id(str(record["user_id"]))
+        if not user:
+            clear_auth_cookies(response)
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="User account not found.",
+            )
+
+        new_raw_refresh = secrets.token_urlsafe(32)
+        new_exp = datetime.now(UTC) + timedelta(days=get_refresh_token_days())
+        db.rotate_refresh_token(
+            old_token_id=str(record["id"]),
+            user_id=str(user["id"]),
+            family_id=str(record["family_id"]),
+            new_token_hash=hash_refresh_token(new_raw_refresh),
+            expires_at=new_exp,
+        )
+        new_access = create_access_token(
+            user_id=str(user["id"]),
+            email=str(user["email"]),
+            role=str(user.get("role", "user")),
+        )
+        set_auth_cookies(
+            response, access_token=new_access, refresh_token=new_raw_refresh
+        )
+        return {
+            "status": "refreshed",
+            "user": {
+                "id": user["id"],
+                "email": user["email"],
+                "name": user.get("name", ""),
+                "role": user.get("role", "user"),
+                "created_at": user.get("created_at", ""),
+            },
+        }
+
+    @application.post("/api/v1/auth/logout", status_code=status.HTTP_200_OK)
+    async def logout_user(
+        request: Request,
+        response: Response,
+        db: DbDep,
+    ) -> dict[str, str]:
+        raw_refresh = request.cookies.get(REFRESH_COOKIE_NAME)
+        if raw_refresh:
+            db.revoke_refresh_token_by_hash(hash_refresh_token(raw_refresh))
+        clear_auth_cookies(response)
+        return {"status": "logged_out"}
+
+    @application.post(
+        "/api/v1/auth/admin/reset-password", status_code=status.HTTP_200_OK
+    )
+    async def admin_reset_password(
+        request: Request,
+        payload: AdminResetPasswordRequest,
+        db: DbDep,
+        x_local_admin_secret: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        """
+        Local-deployment admin password reset.
+        Authorized either by an authenticated user with role=='admin' OR by
+        LOCAL_ADMIN_RESET_SECRET in non-production local deployments.
+        Never reads or accepts ADMIN_API_TOKEN (kept isolated from backend-api).
+        """
+        authorized = False
+        local_secret = read_secret("LOCAL_ADMIN_RESET_SECRET")
+        if (
+            not is_production_env()
+            and local_secret
+            and x_local_admin_secret
+            and hmac.compare_digest(
+                x_local_admin_secret.encode("utf-8"),
+                local_secret.encode("utf-8"),
+            )
+        ):
+            authorized = True
+        else:
+            try:
+                actor = get_current_user(request, db)
+            except HTTPException:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Admin authentication required.",
+                )
+            if actor.role != "admin":
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Admin privileges required to reset passwords.",
+                )
+            authorized = True
+
+        if not authorized:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Admin authentication required.",
+            )
+
+        target = db.get_user_by_email(payload.email)
+        if not target:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found.",
+            )
+
+        db.update_user_password(str(target["id"]), hash_password(payload.new_password))
+        db.revoke_all_user_refresh_tokens(str(target["id"]))
+        logger.warning("Admin password reset completed for user_id=%s", target["id"])
+        return {"status": "password_reset", "user_id": target["id"]}
+
+    # ── Authenticated User, Profile & Deletion Routes ──────────────
+    @application.get("/api/v1/auth/me", status_code=status.HTTP_200_OK)
+    async def get_auth_me(
+        current_user: CurrentUserDep,
+        db: DbDep,
+    ) -> dict[str, Any]:
+        return {
+            "user": current_user.model_dump(),
+            "profile": db.get_profile(current_user.id),
+        }
+
+    @application.get("/api/v1/me", status_code=status.HTTP_200_OK)
+    async def get_me(
+        current_user: CurrentUserDep,
+        db: DbDep,
+    ) -> dict[str, Any]:
+        return {
+            "user": current_user.model_dump(),
+            "profile": db.get_profile(current_user.id),
+            "documents": db.list_documents(current_user.id),
+        }
+
+    @application.delete("/api/v1/me", status_code=status.HTTP_200_OK)
+    async def delete_me(
+        response: Response,
+        current_user: CurrentUserDep,
+        db: DbDep,
+        cache: CacheDep,
+    ) -> dict[str, Any]:
+        doc_ids = db.list_user_document_ids(current_user.id)
+        for doc_id in doc_ids:
+            cache.delete_document_cache(doc_id)
+            await delete_document_vectors(doc_id)
+        db.delete_user(current_user.id)
+        clear_auth_cookies(response)
+        logger.info("Deleted account and all D2 data for user_id=%s", current_user.id)
+        return {"status": "account_deleted", "deleted_documents": len(doc_ids)}
+
+    @application.get("/api/v1/profile", status_code=status.HTTP_200_OK)
+    async def get_profile_endpoint(
+        current_user: CurrentUserDep,
+        db: DbDep,
+    ) -> dict[str, Any]:
+        return {"profile": db.get_profile(current_user.id)}
+
+    @application.put("/api/v1/profile", status_code=status.HTTP_200_OK)
+    async def update_profile_endpoint(
+        payload: UserProfilePayload,
+        current_user: CurrentUserDep,
+        db: DbDep,
+    ) -> dict[str, Any]:
+        saved = db.upsert_profile(current_user.id, payload.model_dump())
+        return {"status": "saved", "profile": saved}
+
+    @application.get("/api/v1/documents", status_code=status.HTTP_200_OK)
+    async def list_documents_endpoint(
+        current_user: CurrentUserDep,
+        db: DbDep,
+    ) -> dict[str, Any]:
+        docs = db.list_documents(current_user.id)
+        return {"documents": docs}
+
+    @application.get("/api/v1/documents/{doc_id}", status_code=status.HTTP_200_OK)
+    async def get_document_endpoint(
+        doc_id: str,
+        current_user: CurrentUserDep,
+        db: DbDep,
+    ) -> dict[str, Any]:
+        doc = db.get_document(doc_id, current_user.id)
+        if not doc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Document not found.",
+            )
+        chats = db.list_chat_messages(current_user.id, document_id=doc_id)
+        return {"document": doc, "chat_history": chats}
+
+    @application.delete("/api/v1/documents/{doc_id}", status_code=status.HTTP_200_OK)
+    async def delete_document_endpoint(
+        doc_id: str,
+        current_user: CurrentUserDep,
+        db: DbDep,
+        cache: CacheDep,
+    ) -> dict[str, Any]:
+        deleted = db.delete_document(doc_id, current_user.id)
+        if not deleted:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Document not found.",
+            )
+        cache_removed = cache.delete_document_cache(doc_id)
+        vectors_removed = await delete_document_vectors(doc_id)
+        logger.info(
+            "Deleted document_id=%s for user_id=%s cache_removed=%d vectors_removed=%d",
+            doc_id,
+            current_user.id,
+            cache_removed,
+            vectors_removed,
+        )
+        return {
+            "status": "deleted",
+            "document_id": doc_id,
+            "cache_entries_removed": cache_removed,
+            "vector_chunks_removed": vectors_removed,
+        }
+
+    # ── Protected Document Processing & Chat Routes ────────────────
+    @application.post("/api/v1/explain-report", response_model=ReportExplainResponse)
+    @limiter.limit(_limit_upload)
+    async def explain_report_endpoint(
+        request: Request,
+        current_user: CurrentUserDep,
+        db: DbDep,
+        cache: CacheDep,
+        file: UploadFile | None = None,
+        report_text: str | None = Form(None),
+        doc_type: str | None = Form(None),
+        profile: str | None = Form(None),
+        use_vlm: bool = Form(True),
+    ) -> ReportExplainResponse:
+        _ = request
+        timeout_seconds = get_request_timeout_seconds()
+
+        async def _run() -> ReportExplainResponse:
+            doc_info: ExtractedDocument | None = None
+            if file is not None:
+                file_bytes = await read_upload_limited(file)
+                doc_info = await asyncio.to_thread(
+                    extract_document_details,
+                    file_bytes=file_bytes,
+                    filename=file.filename or "",
+                    content_type=file.content_type or "",
+                    prefer_vlm=use_vlm,
+                    allow_plain_text=True,
+                )
+
+            extracted_text = doc_info.text if doc_info else ""
+            if not extracted_text and report_text:
+                extracted_text = report_text.strip()
+                doc_info = ExtractedDocument(
+                    text=extracted_text,
+                    page_count=1,
+                    extraction_method="pasted_text",
+                    confidence=1.0,
+                )
+
+            if not extracted_text or doc_info is None:
+                raise UploadValidationError(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    "NO_READABLE_TEXT",
+                    "No readable text found. Upload a valid PDF/image/text file or paste report text.",
+                )
+
+            detected_category = classify_document(extracted_text, user_hint=doc_type)
+            terms = extract_medical_terms(extracted_text)
+
+            rag_context, retrieved_sources, glossary_terms = await _gather_rag_for_text(
+                extracted_text, terms=terms, top_k=10
+            )
+
+            medications: list[dict[str, Any]] = []
+            diagnoses: list[str] = []
+            safety_alerts: list[dict[str, Any]] = []
+
+            if detected_category == DocumentCategory.PRESCRIPTION.value:
+                try:
+                    structured = await extract_medical_data_local(extracted_text)
+                    raw_meds = structured.get("medications") or []
+                    diagnoses = [str(d) for d in (structured.get("diagnoses") or [])]
+
+                    from .safety.classifier import process_safety
+
+                    saved_profile = db.get_profile(current_user.id)
+                    user_profile = _parse_user_profile(profile, saved_profile)
+                    formatted_meds = [
+                        {
+                            "medicine_name": m.get("medicine_name", "Unknown"),
+                            "generic_name": m.get("medicine_name"),
+                            "dosage": m.get("dosage", ""),
+                            "frequency": m.get("frequency", ""),
+                            "duration": m.get("duration", ""),
+                            "instructions": m.get("instructions", ""),
+                            "confidence": float(m.get("confidence", 0.8) or 0.8),
+                            "rag_context": "",
+                        }
+                        for m in raw_meds
+                        if isinstance(m, dict)
+                    ]
+                    async with httpx.AsyncClient(timeout=5.0) as client:
+                        medications = await process_safety(
+                            client, formatted_meds, user_profile
+                        )
+
+                    for med in medications:
+                        safety_alerts.extend(
+                            (med.get("safety") or {}).get("alerts", [])
+                        )
+                        if not med.get("rag_context") and med.get("medicine_name"):
+                            med_hits = await retrieve_chunks(
+                                query=str(med["medicine_name"]),
+                                terms=[str(med["medicine_name"])],
+                                top_k=2,
+                                min_score=0.35,
+                            )
+                            if med_hits:
+                                med["rag_context"] = str(med_hits[0].get("text", ""))[
+                                    :360
+                                ]
+                except (
+                    httpx.HTTPError,
+                    ValueError,
+                    TypeError,
+                    json.JSONDecodeError,
+                ) as exc:
+                    logger.warning("Optional medication structuring skipped: %s", exc)
+
+            try:
+                llm_result = await explain_medical_report(
+                    report_text=extracted_text,
+                    rag_context=rag_context,
+                    document_type=detected_category,
+                )
+            except (httpx.HTTPError, ValueError, RuntimeError) as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail=f"Local Ollama explanation failed: {exc!s}. Ensure Ollama is running with '{OLLAMA_MODEL}'.",
+                ) from exc
+
+            saved_doc = db.create_document(
+                user_id=current_user.id,
+                document_type=detected_category,
+                extraction_method=doc_info.extraction_method,
+                page_count=doc_info.page_count,
+                extracted_text=extracted_text,
+                explanation=llm_result["explanation"],
+                medications=medications,
+                diagnoses=diagnoses,
+                safety_alerts=safety_alerts,
+                glossary_terms=[g.model_dump() for g in glossary_terms],
+                retrieved_sources=[s.model_dump() for s in retrieved_sources],
+                source_label="local_ollama_rag",
+            )
+            cache.set_doc_entry(
+                saved_doc["id"],
+                {
+                    "document_id": saved_doc["id"],
+                    "document_type": detected_category,
+                    "page_count": doc_info.page_count,
+                },
+            )
+            logger.info(
+                "Explained document_id=%s user_id=%s category=%s pages=%d",
+                saved_doc["id"],
+                current_user.id,
+                detected_category,
+                doc_info.page_count,
+            )
+
+            preview = extracted_text[:350] + (
+                "..." if len(extracted_text) > 350 else ""
+            )
+            return ReportExplainResponse(
+                status="success",
+                document_id=saved_doc["id"],
+                source="local_ollama_rag",
+                model=llm_result["model"],
+                document_type=DocumentCategory(detected_category),
+                extraction_method=doc_info.extraction_method,
+                page_count=doc_info.page_count,
+                text_preview=preview,
+                extracted_text=extracted_text,
+                explanation=llm_result["explanation"],
+                glossary_terms=glossary_terms,
+                retrieved_sources=retrieved_sources,
+                medications=medications,
+                diagnoses=diagnoses,
+                safety_alerts=safety_alerts,
+                disclaimer=llm_result["disclaimer"],
+            )
+
+        try:
+            return await asyncio.wait_for(_run(), timeout=timeout_seconds)
+        except asyncio.TimeoutError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+                detail=f"Document processing exceeded {timeout_seconds}s timeout and was cancelled.",
+            ) from exc
+
+    @application.post("/api/v1/chat", response_model=ReportChatResponse)
+    @limiter.limit(_limit_chat)
+    async def report_chat_endpoint(
+        request: Request,
+        req: ReportChatRequest,
+        current_user: CurrentUserDep,
+        db: DbDep,
+    ) -> ReportChatResponse:
+        _ = request
+        question = req.question.strip()
+        safety_tier = classify_question_safety(
+            question, has_report_context=bool(req.report_text.strip())
+        )
+
+        doc_id = req.document_id
+        if doc_id and not db.get_document(doc_id, current_user.id):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Referenced document not found.",
+            )
+
+        if safety_tier == SafetyTier.SAFETY_GUIDANCE_REDIRECT:
+            answer = build_safety_redirect_message(question)
+            db.create_chat_message(
+                user_id=current_user.id,
+                document_id=doc_id,
+                role="user",
+                content=question,
+                safety_tier=safety_tier.value,
+            )
+            db.create_chat_message(
+                user_id=current_user.id,
+                document_id=doc_id,
+                role="assistant",
+                content=answer,
+                safety_tier=safety_tier.value,
+            )
+            return ReportChatResponse(
+                status="success",
+                model=OLLAMA_MODEL,
+                safety_tier=SafetyTier.SAFETY_GUIDANCE_REDIRECT,
+                answer=answer,
+                retrieved_sources=[],
+                medical_disclaimer=MEDICAL_DISCLAIMER,
+            )
+
+        q_terms = extract_medical_terms(question, max_terms=8)
+        raw_hits = await retrieve_chunks(
+            query=question,
+            terms=q_terms,
+            top_k=5,
+            min_score=0.35,
+        )
+        rag_context, retrieved_sources, _ = format_rag_results(
+            raw_hits, report_text=req.report_text
+        )
+
+        try:
+            answer = await asyncio.wait_for(
+                answer_report_question(
+                    question=question,
+                    report_text=req.report_text,
+                    rag_context=rag_context,
+                    safety_tier=safety_tier.value,
+                    history=[m.model_dump() for m in req.history],
+                ),
+                timeout=get_request_timeout_seconds(),
+            )
+        except asyncio.TimeoutError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+                detail="Chat processing timed out and was cancelled.",
+            ) from exc
+        except (httpx.HTTPError, ValueError, RuntimeError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"Local Ollama chat failed: {exc!s}. Ensure Ollama is running.",
+            ) from exc
+
+        db.create_chat_message(
+            user_id=current_user.id,
+            document_id=doc_id,
+            role="user",
+            content=question,
+            safety_tier=safety_tier.value,
+        )
+        db.create_chat_message(
+            user_id=current_user.id,
+            document_id=doc_id,
+            role="assistant",
+            content=answer,
+            safety_tier=safety_tier.value,
+            retrieved_sources=[s.model_dump() for s in retrieved_sources],
+        )
+
+        return ReportChatResponse(
+            status="success",
+            model=OLLAMA_MODEL,
+            safety_tier=safety_tier,
+            answer=answer,
+            retrieved_sources=retrieved_sources,
+            medical_disclaimer=MEDICAL_DISCLAIMER,
+        )
+
+    @application.post("/api/v1/extract", status_code=status.HTTP_200_OK)
+    @limiter.limit(_limit_upload)
+    async def extract_prescription(
+        request: Request,
+        file: UploadFile,
+        current_user: CurrentUserDep,
+        db: DbDep,
+        cache: CacheDep,
+        profile: str | None = Form(None),
+        use_vlm: bool = Form(True),
+        gemini_consent: bool = Form(False),
+    ) -> Any:
+        _ = request
+        timeout_seconds = get_request_timeout_seconds()
+        use_local = os.environ.get("USE_LOCAL_LLM", "true").lower() == "true"
+        use_legacy_gemini = (
+            os.environ.get("USE_LEGACY_GEMINI", "false").lower() == "true"
+        )
+        image_bytes = await read_upload_limited(file)
+        validated_kind = validate_upload_bytes(
+            image_bytes,
+            allow_plain_text=False,
+            filename=file.filename or "",
+        )
+
+        async def _run_extract() -> Any:
+            if use_legacy_gemini and not use_local:
+                if not gemini_consent:
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail="Explicit per-request consent (gemini_consent=true) is required before sending documents to Google Gemini.",
+                    )
+                mime_map = {
+                    "pdf": "application/pdf",
+                    "png": "image/png",
+                    "jpeg": "image/jpeg",
+                }
+                return await _extract_legacy_gemini(
+                    mime_map.get(validated_kind, "image/jpeg"), image_bytes
+                )
+
+            if use_local:
+                doc_info = await asyncio.to_thread(
+                    extract_document_details,
+                    file_bytes=image_bytes,
+                    filename=file.filename or "",
+                    content_type=file.content_type or "",
+                    prefer_vlm=use_vlm,
+                    allow_plain_text=False,
+                )
+                if not doc_info.text:
+                    raise UploadValidationError(
+                        status.HTTP_422_UNPROCESSABLE_CONTENT,
+                        "NO_READABLE_TEXT",
+                        "Could not extract readable text from the uploaded document.",
+                    )
+                if not await is_ollama_available():
+                    raise HTTPException(
+                        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                        detail="Local Ollama server is not reachable on localhost:11434.",
+                    )
+                try:
+                    extracted = await extract_medical_data_local(doc_info.text)
+                except (httpx.HTTPError, ValueError, json.JSONDecodeError) as exc:
+                    raise HTTPException(
+                        status_code=status.HTTP_502_BAD_GATEWAY,
+                        detail=f"Local Gemma extraction failed: {exc!s}",
+                    ) from exc
+
+                from .safety.classifier import process_safety
+
+                saved_profile = db.get_profile(current_user.id)
+                user_profile = _parse_user_profile(profile, saved_profile)
+                raw_meds = extracted.get("medications") or []
+                formatted_meds = []
+                for m in raw_meds:
+                    if not isinstance(m, dict):
+                        continue
+                    med_name = str(m.get("medicine_name") or "Unknown")
+                    formatted_meds.append(
+                        {
+                            "medicine_name": med_name,
+                            "generic_name": med_name,
+                            "dosage": str(m.get("dosage") or ""),
+                            "frequency": str(m.get("frequency") or ""),
+                            "duration": str(m.get("duration") or ""),
+                            "instructions": str(m.get("instructions") or ""),
+                            "confidence": float(m.get("confidence", 0.8) or 0.8),
+                            "rag_context": "",
+                        }
+                    )
+
+                async with httpx.AsyncClient(timeout=5.0) as client:
+                    enriched_meds = await process_safety(
+                        client, formatted_meds, user_profile
+                    )
+
+                for med in enriched_meds:
+                    if not med.get("rag_context") and med.get("medicine_name"):
+                        hits = await retrieve_chunks(
+                            query=str(med["medicine_name"]),
+                            terms=[str(med["medicine_name"])],
+                            top_k=1,
+                            min_score=0.35,
+                        )
+                        if hits:
+                            med["rag_context"] = str(hits[0].get("text", ""))[:360]
+
+                diagnoses = [str(d) for d in (extracted.get("diagnoses") or [])]
+                saved_doc = db.create_document(
+                    user_id=current_user.id,
+                    document_type=DocumentCategory.PRESCRIPTION.value,
+                    extraction_method=doc_info.extraction_method,
+                    page_count=doc_info.page_count,
+                    extracted_text=doc_info.text,
+                    explanation="",
+                    medications=enriched_meds,
+                    diagnoses=diagnoses,
+                    source_label="local_ollama",
+                )
+                cache.set_doc_entry(
+                    saved_doc["id"],
+                    {
+                        "document_id": saved_doc["id"],
+                        "document_type": DocumentCategory.PRESCRIPTION.value,
+                    },
+                )
+                return {
+                    "document_id": saved_doc["id"],
+                    "medications": enriched_meds,
+                    "diagnoses": diagnoses,
+                    "general_notes": str(extracted.get("general_notes") or ""),
+                    "extracted_text": doc_info.text,
+                    "status": "success",
+                    "source": f"local_ollama ({doc_info.extraction_method} + {OLLAMA_MODEL})",
+                    "pipeline_status": {
+                        "vision": doc_info.extraction_method,
+                        "extraction": OLLAMA_MODEL,
+                        "rag": "local_faiss",
+                        "safety": "3_tier",
+                    },
+                }
+
+            # Microservice pipeline (when USE_LOCAL_LLM=false and USE_LEGACY_GEMINI=false)
+            pipeline_status = {
+                "vision": "pending",
+                "extraction": "pending",
+                "rag": "pending",
+                "safety": "pending",
+            }
+            auth_headers = internal_auth_headers()
+            mime_map = {
+                "pdf": "application/pdf",
+                "png": "image/png",
+                "jpeg": "image/jpeg",
+            }
+            safe_name = f"document.{'pdf' if validated_kind == 'pdf' else 'png' if validated_kind == 'png' else 'jpg'}"
+            timeout = httpx.Timeout(20.0, connect=5.0)
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                try:
+                    files = {
+                        "file": (
+                            safe_name,
+                            image_bytes,
+                            mime_map.get(validated_kind, "application/octet-stream"),
+                        )
+                    }
+                    vision_resp = await call_with_retry(
+                        client,
+                        "POST",
+                        f"{VISION_SERVICE_URL}/ocr",
+                        files=files,
+                        headers=auth_headers,
+                        retries=1,
+                    )
+                    vision_data = vision_resp.json()
+                    pipeline_status["vision"] = "ok"
+                except httpx.HTTPError as exc:
+                    pipeline_status["vision"] = "failed"
+                    raise HTTPException(
+                        status_code=status.HTTP_502_BAD_GATEWAY,
+                        detail=f"Vision service failed: {exc!s}",
+                    ) from exc
+
+                try:
+                    extract_resp = await call_with_retry(
+                        client,
+                        "POST",
+                        f"{EXTRACTION_SERVICE_URL}/extract",
+                        json=vision_data,
+                        headers=auth_headers,
+                        retries=1,
+                    )
+                    extraction_data = extract_resp.json()
+                    pipeline_status["extraction"] = "ok"
+                except httpx.HTTPError as exc:
+                    pipeline_status["extraction"] = "failed"
+                    raise HTTPException(
+                        status_code=status.HTTP_502_BAD_GATEWAY,
+                        detail=f"Extraction service failed: {exc!s}",
+                    ) from exc
+
+                from .safety.classifier import process_safety
+
+                saved_profile = db.get_profile(current_user.id)
+                user_profile = _parse_user_profile(profile, saved_profile)
+                medications = extraction_data.get("medications", [])
+                formatted_meds = [
+                    {
+                        "medicine_name": m.get("name_normalized") or m.get("name_raw"),
+                        "generic_name": m.get("generic_name"),
+                        "dosage": (m.get("dosage") or {}).get("raw", ""),
+                        "dosage_parsed": m.get("dosage"),
+                        "frequency": (m.get("dosage") or {}).get("raw", ""),
+                        "duration": str(
+                            (m.get("dosage") or {}).get("duration_days", "")
+                        ),
+                        "instructions": "",
+                        "confidence": m.get("confidence", 0.0),
+                        "needs_review": m.get("needs_review", False),
+                        "rag_context": "",
+                    }
+                    for m in medications
+                ]
+                try:
+                    enriched_meds = await process_safety(
+                        client, formatted_meds, user_profile
+                    )
+                    pipeline_status["rag"] = "ok"
+                    pipeline_status["safety"] = "ok"
+                except (httpx.RequestError, ValueError, TypeError) as exc:
+                    logger.warning("RAG/Safety failure: %s", exc)
+                    enriched_meds = formatted_meds
+                    pipeline_status["rag"] = "degraded"
+                    pipeline_status["safety"] = "degraded"
+
+                raw_ocr_text = "\n".join(
+                    str(ln.get("text", ""))
+                    for ln in (vision_data.get("lines") or [])
+                    if ln.get("text")
+                ).strip()
+                saved_doc = db.create_document(
+                    user_id=current_user.id,
+                    document_type=DocumentCategory.PRESCRIPTION.value,
+                    extraction_method="pipeline_ocr",
+                    page_count=int(vision_data.get("page_count", 1)),
+                    extracted_text=raw_ocr_text,
+                    medications=enriched_meds,
+                    diagnoses=extraction_data.get("diagnoses", []),
+                    source_label="pipeline",
+                )
+                cache.set_doc_entry(
+                    saved_doc["id"],
+                    {
+                        "document_id": saved_doc["id"],
+                        "document_type": DocumentCategory.PRESCRIPTION.value,
+                    },
+                )
+                return {
+                    "document_id": saved_doc["id"],
+                    "medications": enriched_meds,
+                    "diagnoses": extraction_data.get("diagnoses", []),
+                    "general_notes": extraction_data.get("general_notes", ""),
+                    "pipeline_status": pipeline_status,
+                    "status": "success",
+                    "source": "pipeline",
+                }
+
+        try:
+            return await asyncio.wait_for(_run_extract(), timeout=timeout_seconds)
+        except asyncio.TimeoutError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+                detail=f"Extraction exceeded {timeout_seconds}s timeout and was cancelled.",
+            ) from exc
 
 
 async def _extract_legacy_gemini(content_type: str | None, image_bytes: bytes) -> Any:
@@ -585,6 +1325,9 @@ async def _extract_legacy_gemini(content_type: str | None, image_bytes: bytes) -
                 "status": "failed",
             },
         )
+
+
+app = create_app()
 
 
 if __name__ == "__main__":
