@@ -10,6 +10,8 @@ from enum import Enum
 
 from pydantic import BaseModel, Field
 
+from schemas.report import SourceSpan
+
 
 class MedicationRoute(str, Enum):
     ORAL = "oral"
@@ -109,6 +111,9 @@ class MedicationItem(BaseModel):
     manually_verified: bool = Field(
         default=False, description="True if confirmed or corrected by user/doctor"
     )
+    source_span: SourceSpan | None = None
+    extraction_source: str = "easyocr"
+    vlm_derived: bool = False
 
 
 class DiagnosisItem(BaseModel):

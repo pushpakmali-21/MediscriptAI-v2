@@ -54,6 +54,8 @@ class OCRResponse(BaseModel):
     lines: list[dict[str, Any]]
     overall_confidence: float
     page_count: int = 1
+    vlm_used: bool = False
+    extraction_source: str = "easyocr"
     status: str
 
 
@@ -154,9 +156,13 @@ async def perform_ocr(file: UploadFile) -> OCRResponse:
     overall_conf = (
         sum(page_confidences) / len(page_confidences) if page_confidences else 0.0
     )
+    vlm_used = any(bool(ln.get("vlm_derived")) for ln in all_lines)
+    extraction_source = "ollama_vlm" if vlm_used else "easyocr"
     return OCRResponse(
         lines=all_lines,
         overall_confidence=overall_conf,
         page_count=len(page_images),
+        vlm_used=vlm_used,
+        extraction_source=extraction_source,
         status="success",
     )

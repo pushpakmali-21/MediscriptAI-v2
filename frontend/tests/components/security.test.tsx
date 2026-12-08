@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import nextConfig from '../../next.config';
 import { useUserStore } from '@/store/useUserStore';
+import { getApiBaseUrl } from '@/lib/api';
 import LoginPage from '@/app/(auth)/login/page';
 import RegisterPage from '@/app/(auth)/register/page';
 import PrivacyPage from '@/app/privacy/page';
@@ -129,5 +130,78 @@ describe('Phase 1 Frontend Security & Legal Compliance', () => {
     expect(screen.getByText(/not a medical device/i)).toBeInTheDocument();
     expect(screen.getByText(/explicit per-request consent/i)).toBeInTheDocument();
     expect(screen.getAllByText(/DPDP Act/i).length).toBeGreaterThan(0);
+  });
+
+  it('aligns loopback API hostname with current page hostname for SameSite=Lax cookies', async () => {
+    const origEnv = process.env.NEXT_PUBLIC_API_URL;
+    const origLocation = window.location;
+    try {
+      vi.resetModules();
+      process.env.NEXT_PUBLIC_API_URL = 'http://127.0.0.1:8000/api';
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { ...origLocation, hostname: 'localhost' },
+      });
+      const modLocalhost = await import('@/lib/api');
+      expect(modLocalhost.getApiBaseUrl()).toBe('http://localhost:8000/api');
+
+      vi.resetModules();
+      process.env.NEXT_PUBLIC_API_URL = 'http://localhost:8000/api';
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { ...origLocation, hostname: '127.0.0.1' },
+      });
+      const modLoopback = await import('@/lib/api');
+      expect(modLoopback.getApiBaseUrl()).toBe('http://127.0.0.1:8000/api');
+
+      vi.resetModules();
+      process.env.NEXT_PUBLIC_API_URL = 'https://mediscript.example.com/api';
+      const modProd = await import('@/lib/api');
+      expect(modProd.getApiBaseUrl()).toBe('https://mediscript.example.com/api');
+    } finally {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: origLocation,
+      });
+      if (origEnv === undefined) {
+        delete process.env.NEXT_PUBLIC_API_URL;
+      } else {
+        process.env.NEXT_PUBLIC_API_URL = origEnv;
+      }
+      expect(typeof getApiBaseUrl()).toBe('string');
+    }
+  });
+
+  it('keeps user unauthenticated and displays error when login succeeds but session cookie check fails', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          user: { id: 'u1', email: 'test@example.com', name: 'Test', role: 'user' },
+        }),
+      })
+      .mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({ detail: 'Authentication required.' }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<LoginPage />);
+    fireEvent.change(screen.getByLabelText(/Email address/i), {
+      target: { value: 'test@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/Password/i), {
+      target: { value: 'StrongPass123!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Sign in/i }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(/did not retain the session cookie/i),
+    );
+    expect(useUserStore.getState().isAuthenticated).toBe(false);
+    expect(useUserStore.getState().user).toBeNull();
   });
 });

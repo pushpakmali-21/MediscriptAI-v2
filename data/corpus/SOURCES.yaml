@@ -1,0 +1,103 @@
+schema_version: 1
+updated_at: "2026-12-08T00:00:00Z"
+
+sources:
+  - id: nci_cancer_terms
+    file: nci_cancer_terms.json
+    publisher: National Cancer Institute (NIH)
+    title: NCI Dictionary of Cancer Terms
+    url: https://www.cancer.gov/publications/dictionaries/cancer-terms
+    retrieved_at: "2025-12-07T14:41:00Z"
+    version_or_edition: NCI Dictionary API v1 (2025-12 snapshot)
+    licence: US Government Public Domain (17 U.S.C. 105)
+    allow_local_redistribution: true
+    terms_url: https://www.cancer.gov/policies/copyright-reuse
+    sha256: ad51e4cb7d10629de35a5073d055b31cae28c737bb1df50484f59ccb0bfd5313
+    reviewed_by: pushpakmali
+    status: approved
+
+  - id: medlineplus
+    file: medlineplus_guides.json
+    publisher: U.S. National Library of Medicine (NIH)
+    title: MedlinePlus Health Topics & Diagnostic Test Guides
+    url: https://medlineplus.gov/
+    retrieved_at: "2025-12-06T18:52:00Z"
+    version_or_edition: MedlinePlus Web Service API (2025-12 snapshot)
+    licence: U.S. National Library of Medicine Public Domain / Copyright-Permitted Reuse
+    allow_local_redistribution: true
+    terms_url: https://medlineplus.gov/copyright.html
+    sha256: 1801871ab20f1ef58b979d0f08216be315a87f1c19f5977e3d37bde80ef86605
+    reviewed_by: pushpakmali
+    status: approved
+
+  - id: openfda
+    file: openfda_drugs.json
+    publisher: U.S. Food and Drug Administration (openFDA)
+    title: openFDA Structured Drug Product Labeling
+    url: https://open.fda.gov/apis/drug/label/
+    retrieved_at: "2025-12-07T14:42:00Z"
+    version_or_edition: openFDA Drug Label API v2 (2025-12 snapshot)
+    licence: CC0-1.0 Public Domain Dedication
+    allow_local_redistribution: true
+    terms_url: https://open.fda.gov/terms/
+    sha256: 2cd45a4ba22ac934e57e7a4e494ee881710e5bcd213b63c7730c133db3a7bc17
+    reviewed_by: pushpakmali
+    status: approved
+
+  - id: core_medical_glossary
+    file: core_pathology_and_shorthand.json
+    publisher: MediScriptAI Curated Clinical Glossary
+    title: Core Pathology, Lab Reference & Prescription Shorthand Glossary
+    url: https://github.com/PushpakMali/MediscriptAI/blob/main/data/corpus/core_pathology_and_shorthand.json
+    retrieved_at: "2025-12-06T19:02:00Z"
+    version_or_edition: v1.0.0
+    licence: CC0-1.0 (project-authored educational summaries; clinical definitions grounded in NIH/NLM public domain references)
+    allow_local_redistribution: true
+    terms_url: https://creativecommons.org/publicdomain/zero/1.0/
+    sha256: 1ed2c99137f867a94abd4467f3881f3f16affc9f461674df3fb272643abe6ffa
+    reviewed_by: pushpakmali
+    status: approved
+
+  - id: regional_brand_mapping
+    file: regional_brands_glossary.json
+    publisher: MediScriptAI India Brand-to-Generic Mapping (NLEM Reference)
+    title: Common Indian Brand-to-Generic Salt Glossary
+    url: https://cdsco.gov.in/opencms/opencms/en/Drugs/National-List-of-Essential-Medicines/
+    retrieved_at: "2025-12-07T14:42:00Z"
+    version_or_edition: v1.0.0 (derived from services/extraction/app/brand_mapping.csv)
+    licence: Project-curated factual INN/salt-to-brand cross-reference table (CC0-1.0)
+    allow_local_redistribution: true
+    terms_url: https://creativecommons.org/publicdomain/zero/1.0/
+    sha256: e2ae2a678354aa29fc2f3e320a7fa84936b74e88db56374c84a2b7cfe32b22c6
+    reviewed_by: pushpakmali
+    status: approved
+
+  - id: cims_india_monographs
+    file: null
+    publisher: MIMS / CIMS India
+    title: CIMS India Drug Monographs & Package Inserts
+    url: https://www.mims.com/india
+    retrieved_at: null
+    version_or_edition: N/A (not downloaded)
+    licence: Proprietary / Unclear local redistribution terms
+    allow_local_redistribution: false
+    terms_url: https://www.mims.com/terms-of-use
+    sha256: null
+    reviewed_by: pushpakmali
+    status: skipped
+    skip_reason: Proprietary terms disallow scraping, local repackaging, and offline redistribution without a commercial licence.
+
+  - id: ddinter_academic_dataset
+    file: null
+    publisher: Xiangya School of Pharmaceutical Sciences (DDInter)
+    title: DDInter Drug-Drug Interaction Database
+    url: https://ddinter.scbdd.com/
+    retrieved_at: null
+    version_or_edition: DDInter 1.0 (not ingested)
+    licence: Unclear commercial/local-product redistribution terms (academic citation requested; no explicit OSI/open-data licence file)
+    allow_local_redistribution: false
+    terms_url: https://ddinter.scbdd.com/
+    sha256: null
+    reviewed_by: pushpakmali
+    status: skipped
+    skip_reason: Licence does not explicitly permit downstream product redistribution; skipped until explicit licence clarification is recorded.

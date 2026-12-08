@@ -9,7 +9,7 @@ from __future__ import annotations
 import base64
 import logging
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
@@ -42,6 +42,10 @@ class ExtractedDocument:
     page_count: int
     extraction_method: str
     confidence: float
+    page_texts: list[str] = field(default_factory=list)
+    ocr_words: list[dict[str, Any]] = field(default_factory=list)
+    vlm_used: bool = False
+    hidden_text_filtered: bool = False
 
 
 def _get_easyocr_reader() -> Any:
@@ -125,45 +129,109 @@ async def transcribe_image_with_vlm(
         return (resp.json().get("message") or {}).get("content", "").strip()
 
 
+def _extract_visible_pdf_page_text(page: Any) -> tuple[str, bool]:
+    """
+    Extract visible PDF text spans while stripping invisible micro-font (< 2.5pt)
+    or pure-white (#ffffff) text commonly used for hidden prompt injections.
+    Returns `(visible_text, filtered_any_hidden_span)`.
+    """
+    filtered = False
+    try:
+        page_dict = page.get_text("dict")
+    except (AttributeError, RuntimeError, ValueError):
+        return page.get_text().strip(), False
+
+    lines_out: list[str] = []
+    for block in page_dict.get("blocks") or []:
+        if block.get("type", 0) != 0:
+            continue
+        for line in block.get("lines") or []:
+            spans_text: list[str] = []
+            for span in line.get("spans") or []:
+                text = str(span.get("text") or "")
+                if not text.strip():
+                    continue
+                size = float(span.get("size") or 10.0)
+                color = int(span.get("color") or 0)
+                # Strip invisible tiny text (<2.5pt) or white text (0xFFFFFF)
+                if size < 2.5 or color == 0xFFFFFF:
+                    filtered = True
+                    continue
+                spans_text.append(text)
+            joined = "".join(spans_text).strip()
+            if joined:
+                lines_out.append(joined)
+    if filtered:
+        logger.warning(
+            "Filtered hidden micro-font or white-text PDF spans before extraction."
+        )
+    return "\n".join(lines_out).strip(), filtered
+
+
 def _ocr_image_bytes(
     image_bytes: bytes,
     prefer_vlm: bool = False,
     prompt_hint: str = "medical report or prescription",
-) -> tuple[str, str, float]:
-    """Run EasyOCR and optionally enhance with local Ollama VLM (qwen3.5:4b)."""
+    page_num: int = 1,
+) -> tuple[str, str, float, list[dict[str, Any]], bool]:
+    """
+    Run EasyOCR first to capture per-word confidences; invoke optional VLM fallback
+    ONLY when EasyOCR is empty or below VLM_FALLBACK_THRESHOLD, and mark VLM outputs.
+    """
     use_vlm_env = os.environ.get("USE_LOCAL_VLM_OCR", "true").lower() == "true"
-    vlm_threshold = float(os.environ.get("VLM_FALLBACK_THRESHOLD", "0.60"))
-
-    if prefer_vlm and use_vlm_env:
-        try:
-            vlm_text = _transcribe_image_with_vlm_sync(image_bytes, prompt_hint)
-            if vlm_text:
-                return vlm_text, "ollama_vlm", 0.85
-        except (httpx.HTTPError, ValueError, RuntimeError) as exc:
-            logger.warning("Local VLM OCR failed, falling back to EasyOCR: %s", exc)
+    vlm_threshold = float(os.environ.get("VLM_FALLBACK_THRESHOLD", "0.75"))
 
     easy_text = ""
     easy_conf = 0.0
+    words_out: list[dict[str, Any]] = []
     reader = _get_easyocr_reader()
     if reader is not None:
         try:
             results = reader.readtext(image_bytes, detail=1)
             if results:
-                easy_text = "\n".join(str(r[1]) for r in results if r[1]).strip()
-                confs = [float(r[2]) for r in results]
+                lines_txt: list[str] = []
+                confs: list[float] = []
+                for bbox, txt, prob in results:
+                    txt_str = str(txt or "").strip()
+                    if not txt_str:
+                        continue
+                    lines_txt.append(txt_str)
+                    prob_f = float(prob)
+                    confs.append(prob_f)
+                    for word in txt_str.split():
+                        words_out.append(
+                            {
+                                "text": word,
+                                "confidence": prob_f,
+                                "page": page_num,
+                                "extraction_source": "easyocr",
+                                "vlm_derived": False,
+                            }
+                        )
+                easy_text = "\n".join(lines_txt).strip()
                 easy_conf = sum(confs) / len(confs) if confs else 0.0
         except (ValueError, RuntimeError) as exc:
             logger.warning("EasyOCR failed: %s", exc)
 
-    if use_vlm_env and (not easy_text or easy_conf < vlm_threshold):
+    if prefer_vlm and use_vlm_env and (not easy_text or easy_conf < vlm_threshold):
         try:
             vlm_text = _transcribe_image_with_vlm_sync(image_bytes, prompt_hint)
             if vlm_text:
-                return vlm_text, "ollama_vlm", 0.85
+                vlm_words = [
+                    {
+                        "text": word,
+                        "confidence": 0.85,
+                        "page": page_num,
+                        "extraction_source": "ollama_vlm",
+                        "vlm_derived": True,
+                    }
+                    for word in vlm_text.split()
+                ]
+                return vlm_text, "ollama_vlm", 0.85, vlm_words, True
         except (httpx.HTTPError, ValueError, RuntimeError) as exc:
             logger.warning("Local VLM fallback failed: %s", exc)
 
-    return easy_text, ("easyocr" if easy_text else "none"), easy_conf
+    return easy_text, ("easyocr" if easy_text else "none"), easy_conf, words_out, False
 
 
 def extract_document_details(
@@ -205,8 +273,12 @@ def extract_document_details(
                     )
 
                 pages_text: list[str] = []
+                raw_page_texts: list[str] = []
+                hidden_filtered = False
                 for idx, page in enumerate(doc, start=1):
-                    txt = page.get_text().strip()
+                    txt, page_filtered = _extract_visible_pdf_page_text(page)
+                    hidden_filtered = hidden_filtered or page_filtered
+                    raw_page_texts.append(txt)
                     if txt:
                         pages_text.append(f"--- Page {idx} ---\n{txt}")
 
@@ -217,6 +289,8 @@ def extract_document_details(
                         page_count=page_count,
                         extraction_method="pymupdf_text",
                         confidence=0.98,
+                        page_texts=raw_page_texts,
+                        hidden_text_filtered=hidden_filtered,
                     )
 
                 # Scanned / image-only PDF: verify pages contain visual content before OCR
@@ -234,8 +308,11 @@ def extract_document_details(
 
                 # Rasterize all pages (<= max_pages) and OCR
                 ocr_pages: list[str] = []
+                ocr_page_texts: list[str] = []
+                all_words: list[dict[str, Any]] = []
                 methods: list[str] = []
                 confs: list[float] = []
+                any_vlm = False
                 for idx in range(page_count):
                     pix = doc.load_page(idx).get_pixmap(matrix=pymupdf.Matrix(2, 2))
                     if pix.width * pix.height > max_pixels:
@@ -245,11 +322,15 @@ def extract_document_details(
                             "Rendered PDF page exceeds maximum pixel limit.",
                         )
                     png_bytes = pix.tobytes("png")
-                    txt, method, conf = _ocr_image_bytes(
+                    txt, method, conf, p_words, used_vlm = _ocr_image_bytes(
                         png_bytes,
                         prefer_vlm=prefer_vlm,
                         prompt_hint="scanned medical report page",
+                        page_num=idx + 1,
                     )
+                    ocr_page_texts.append(txt)
+                    all_words.extend(p_words)
+                    any_vlm = any_vlm or used_vlm
                     if txt:
                         ocr_pages.append(f"--- Page {idx + 1} ---\n{txt}")
                         methods.append(method)
@@ -262,6 +343,10 @@ def extract_document_details(
                         page_count=page_count,
                         extraction_method=methods[0] if methods else "ocr",
                         confidence=avg_conf,
+                        page_texts=ocr_page_texts,
+                        ocr_words=all_words,
+                        vlm_used=any_vlm,
+                        hidden_text_filtered=hidden_filtered,
                     )
 
                 if combined_digital:
@@ -270,6 +355,8 @@ def extract_document_details(
                         page_count=page_count,
                         extraction_method="pymupdf_text",
                         confidence=0.95,
+                        page_texts=raw_page_texts,
+                        hidden_text_filtered=hidden_filtered,
                     )
 
                 raise UploadValidationError(
@@ -293,14 +380,16 @@ def extract_document_details(
                 page_count=1,
                 extraction_method="plain_text",
                 confidence=1.0,
+                page_texts=[decoded],
             )
 
         # Validated PNG or JPEG image
         validated_bytes = temp_path.read_bytes()
-        ocr_text, method, conf = _ocr_image_bytes(
+        ocr_text, method, conf, words_out, vlm_used = _ocr_image_bytes(
             validated_bytes,
             prefer_vlm=prefer_vlm,
             prompt_hint="handwritten prescription or medical report image",
+            page_num=1,
         )
         if not ocr_text:
             raise UploadValidationError(
@@ -313,6 +402,9 @@ def extract_document_details(
             page_count=1,
             extraction_method=method,
             confidence=conf,
+            page_texts=[ocr_text],
+            ocr_words=words_out,
+            vlm_used=vlm_used,
         )
 
 

@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import type { GlossaryTermExplanation } from "@/lib/api";
+import { SourceChip } from "./SourceChip";
 
 const DOMAIN_LABELS: Record<string, string> = {
   oncology_pathology: "Pathology & Oncology",
@@ -92,7 +93,15 @@ export const GlossaryCardList: React.FC<GlossaryCardListProps> = ({
               )}
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-light pt-2 text-xs text-ink-muted">
-                <span>Source: {item.source_title}</span>
+                <SourceChip
+                  chunkId={item.chunk_id}
+                  sourceTitle={item.source_title}
+                  publisher={item.publisher}
+                  sourceUrl={item.source_url}
+                  sourceVersion={item.source_version}
+                  retrievedAt={item.retrieved_at}
+                  kbVersion={item.kb_version}
+                />
                 <span>Match: {Math.round(item.relevance_score * 100)}%</span>
               </div>
             </article>

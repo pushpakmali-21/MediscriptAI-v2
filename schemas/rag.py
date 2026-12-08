@@ -29,10 +29,15 @@ class RetrievedContextChunk(BaseModel):
     """A single retrieved chunk from the medical knowledge base."""
 
     chunk_id: str
+    source_id: str | None = None
     source_title: str = Field(
         ..., description="E.g., FDA Label, NHS Medicine Guide, MedlinePlus"
     )
+    publisher: str | None = None
     source_url: str | None = None
+    source_version: str | None = None
+    retrieved_at: str | None = None
+    kb_version: str | None = None
     content: str
     relevance_score: float = Field(default=0.0, ge=0.0, le=1.0)
 

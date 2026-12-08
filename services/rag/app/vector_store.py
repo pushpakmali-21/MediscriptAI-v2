@@ -11,11 +11,49 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+import httpx
 import numpy as np
 
 from .embeddings import EmbeddingProvider, get_embedding_provider
 
 DEFAULT_STORE_PATH = str(Path(__file__).resolve().parents[3] / "data" / "vector_store")
+
+DEFAULT_MIN_RETRIEVAL_SCORE = float(os.environ.get("MIN_RETRIEVAL_SCORE", "0.50"))
+
+# Empirically calibrated per domain using eval/run_rag_eval.py (--tune-thresholds)
+# against nomic-embed-text cosine similarities and out-of-domain negative distractors.
+DEFAULT_DOMAIN_MIN_SCORES: dict[str, float] = {
+    "oncology_pathology": 0.60,
+    "lab_test": 0.60,
+    "radiology": 0.60,
+    "medication": 0.50,
+    "shorthand": 0.50,
+    "general_medical": 0.52,
+}
+
+
+def get_domain_min_scores() -> dict[str, float]:
+    """Load per-domain minimum retrieval thresholds with optional env JSON override."""
+    scores = dict(DEFAULT_DOMAIN_MIN_SCORES)
+    raw = os.environ.get("DOMAIN_MIN_RETRIEVAL_SCORE", "").strip()
+    if raw:
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict):
+                for key, val in parsed.items():
+                    scores[str(key).strip().lower()] = float(val)
+        except (ValueError, TypeError):
+            pass
+    return scores
+
+
+def get_domain_min_score(domain: str | None) -> float:
+    """Return calibrated minimum cosine score for a corpus domain."""
+    if not domain:
+        return DEFAULT_MIN_RETRIEVAL_SCORE
+    return get_domain_min_scores().get(
+        domain.strip().lower(), DEFAULT_MIN_RETRIEVAL_SCORE
+    )
 
 
 def _normalize_term(value: str) -> str:
@@ -27,7 +65,13 @@ class VectorStore(ABC):
     """Abstract interface for RAG vector retrieval."""
 
     @abstractmethod
-    def ingest(self, chunks: list[dict[str, Any]]) -> int:
+    def ingest(
+        self,
+        chunks: list[dict[str, Any]],
+        *,
+        kb_version: str | None = None,
+        kb_content_hash: str | None = None,
+    ) -> int:
         """Ingest chunks into the store and return count newly added/updated."""
 
     @abstractmethod
@@ -37,6 +81,7 @@ class VectorStore(ABC):
         filters: dict[str, Any] | None = None,
         top_k: int = 5,
         terms: list[str] | None = None,
+        min_score: float | None = None,
     ) -> list[dict[str, Any]]:
         """Retrieve top_k chunks matching the query and/or explicit medical terms."""
 
@@ -77,6 +122,8 @@ class FaissVectorStore(VectorStore):
 
         self.chunks: list[dict[str, Any]] = []
         self.index: Any = None
+        self.kb_version: str | None = None
+        self.kb_content_hash: str | None = None
         self._id_to_pos: dict[str, int] = {}
         self._term_to_positions: dict[str, list[int]] = {}
         self._load_from_disk()
@@ -102,7 +149,14 @@ class FaissVectorStore(VectorStore):
                 if norm:
                     self._term_to_positions.setdefault(norm, []).append(pos)
 
+    def _cleanup_stale_temps(self) -> None:
+        if not self.store_path.exists():
+            return
+        for tmp_path in self.store_path.glob("*.tmp"):
+            tmp_path.unlink(missing_ok=True)
+
     def _load_from_disk(self) -> None:
+        self._cleanup_stale_temps()
         if not self.index_file.exists() or not self.meta_file.exists():
             return
         with self.meta_file.open("r", encoding="utf-8") as f:
@@ -114,6 +168,8 @@ class FaissVectorStore(VectorStore):
                 f"but configured model is '{self.embedder.model_name}'. "
                 "Reset and re-ingest the corpus."
             )
+        self.kb_version = payload.get("kb_version")
+        self.kb_content_hash = payload.get("kb_content_hash")
         self.chunks = payload.get("chunks", [])
         self.index = self.faiss.read_index(str(self.index_file))
         self._rebuild_lookups()
@@ -122,22 +178,34 @@ class FaissVectorStore(VectorStore):
         if self.index is None:
             return
         self.store_path.mkdir(parents=True, exist_ok=True)
-        tmp_index = self.store_path / "index.faiss.tmp"
-        tmp_meta = self.store_path / "chunks.json.tmp"
-        self.faiss.write_index(self.index, str(tmp_index))
-        with tmp_meta.open("w", encoding="utf-8") as f:
-            json.dump(
-                {
-                    "embed_model": self.embedder.model_name,
-                    "dimension": int(self.index.d),
-                    "count": len(self.chunks),
-                    "chunks": self.chunks,
-                },
-                f,
-                ensure_ascii=False,
-            )
-        tmp_index.replace(self.index_file)
-        tmp_meta.replace(self.meta_file)
+        suffix = f".{os.getpid()}.tmp"
+        tmp_index = self.store_path / f"index.faiss{suffix}"
+        tmp_meta = self.store_path / f"chunks.json{suffix}"
+        try:
+            self.faiss.write_index(self.index, str(tmp_index))
+            with tmp_index.open("rb") as f_idx:
+                os.fsync(f_idx.fileno())
+            with tmp_meta.open("w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "embed_model": self.embedder.model_name,
+                        "dimension": int(self.index.d),
+                        "kb_version": self.kb_version,
+                        "kb_content_hash": self.kb_content_hash,
+                        "count": len(self.chunks),
+                        "chunks": self.chunks,
+                    },
+                    f,
+                    ensure_ascii=False,
+                )
+                f.flush()
+                os.fsync(f.fileno())
+            tmp_index.replace(self.index_file)
+            tmp_meta.replace(self.meta_file)
+        except Exception:
+            tmp_index.unlink(missing_ok=True)
+            tmp_meta.unlink(missing_ok=True)
+            raise
 
     @staticmethod
     def _matches_filters(chunk: dict[str, Any], filters: dict[str, Any] | None) -> bool:
@@ -158,7 +226,13 @@ class FaissVectorStore(VectorStore):
                 return False
         return True
 
-    def ingest(self, chunks: list[dict[str, Any]]) -> int:
+    def ingest(
+        self,
+        chunks: list[dict[str, Any]],
+        *,
+        kb_version: str | None = None,
+        kb_content_hash: str | None = None,
+    ) -> int:
         if not chunks:
             return 0
 
@@ -168,19 +242,30 @@ class FaissVectorStore(VectorStore):
             text = str(raw_chunk.get("text", "")).strip()
             if not text:
                 continue
-            chunk_id = str(raw_chunk.get("id") or uuid.uuid4())
+            raw_meta = dict(raw_chunk.get("metadata") or {})
+            chunk_id = str(
+                raw_chunk.get("id") or raw_meta.get("chunk_id") or uuid.uuid4()
+            )
             if chunk_id in seen_ids:
                 continue
             seen_ids.add(chunk_id)
+            raw_meta.setdefault("chunk_id", chunk_id)
+            if kb_version:
+                raw_meta.setdefault("kb_version", kb_version)
             new_chunks.append(
                 {
                     "id": chunk_id,
                     "text": text,
-                    "metadata": raw_chunk.get("metadata") or {},
+                    "metadata": raw_meta,
                 }
             )
 
         if not new_chunks:
+            if kb_version and kb_version != self.kb_version and self.chunks:
+                self.kb_version = kb_version
+                if kb_content_hash:
+                    self.kb_content_hash = kb_content_hash
+                self._save_to_disk()
             return 0
 
         texts = [c["text"] for c in new_chunks]
@@ -201,9 +286,43 @@ class FaissVectorStore(VectorStore):
 
         self.index.add(embeddings)
         self.chunks.extend(new_chunks)
+        if kb_version:
+            self.kb_version = kb_version
+        if kb_content_hash:
+            self.kb_content_hash = kb_content_hash
         self._rebuild_lookups()
         self._save_to_disk()
         return len(new_chunks)
+
+    def sync_provenance(
+        self,
+        metadata_by_id: dict[str, dict[str, Any]],
+        kb_version: str,
+        kb_content_hash: str,
+    ) -> int:
+        """Backfill or refresh chunk provenance and kb_version atomically without re-embedding."""
+        if self.index is None or not self.chunks:
+            return 0
+        updated = 0
+        for chunk in self.chunks:
+            cid = str(chunk.get("id") or "")
+            meta = dict(chunk.get("metadata") or {})
+            prev_ver = meta.get("kb_version")
+            extra = metadata_by_id.get(cid)
+            if extra:
+                for key, val in extra.items():
+                    if val is not None and (key not in meta or not meta[key]):
+                        meta[key] = val
+            meta["kb_version"] = kb_version
+            if prev_ver != kb_version:
+                updated += 1
+            meta.setdefault("chunk_id", cid)
+            chunk["metadata"] = meta
+        self.kb_version = kb_version
+        self.kb_content_hash = kb_content_hash
+        self._rebuild_lookups()
+        self._save_to_disk()
+        return updated
 
     def _exact_term_hits(
         self,
@@ -231,6 +350,7 @@ class FaissVectorStore(VectorStore):
         filters: dict[str, Any] | None = None,
         top_k: int = 5,
         terms: list[str] | None = None,
+        min_score: float | None = None,
     ) -> list[dict[str, Any]]:
         if self.index is None or self.index.ntotal == 0:
             return []
@@ -245,31 +365,52 @@ class FaissVectorStore(VectorStore):
             item = dict(self.chunks[pos])
             item["score"] = score
             item["match_type"] = f"exact_term:{matched_term}"
+            item["kb_version"] = (item.get("metadata") or {}).get(
+                "kb_version"
+            ) or self.kb_version
             merged[pos] = item
 
-        # 2. Dense vector similarity search
+        # 2. Dense vector similarity search (gracefully preserve exact hits if embedder unreachable)
         if query.strip():
-            query_emb = self.embedder.embed_query(query).reshape(1, -1)
-            query_emb = np.ascontiguousarray(query_emb, dtype=np.float32)
-            self.faiss.normalize_L2(query_emb)
+            try:
+                query_emb = self.embedder.embed_query(query).reshape(1, -1)
+                query_emb = np.ascontiguousarray(query_emb, dtype=np.float32)
+                self.faiss.normalize_L2(query_emb)
 
-            k_fetch = min(max(top_k * 5, 25), int(self.index.ntotal))
-            scores, indices = self.index.search(query_emb, k_fetch)
-            for score, idx in zip(scores[0], indices[0], strict=False):
-                pos = int(idx)
-                if pos < 0 or pos >= len(self.chunks):
-                    continue
-                chunk = self.chunks[pos]
-                if not self._matches_filters(chunk, filters):
-                    continue
-                float_score = float(score)
-                if pos in merged:
-                    merged[pos]["score"] = max(float(merged[pos]["score"]), float_score)
-                else:
-                    item = dict(chunk)
-                    item["score"] = float_score
-                    item["match_type"] = "semantic"
-                    merged[pos] = item
+                k_fetch = min(max(top_k * 5, 25), int(self.index.ntotal))
+                scores, indices = self.index.search(query_emb, k_fetch)
+                for score, idx in zip(scores[0], indices[0], strict=False):
+                    pos = int(idx)
+                    if pos < 0 or pos >= len(self.chunks):
+                        continue
+                    chunk = self.chunks[pos]
+                    if not self._matches_filters(chunk, filters):
+                        continue
+                    meta = chunk.get("metadata") or {}
+                    float_score = float(score)
+                    threshold = (
+                        min_score
+                        if min_score is not None
+                        else get_domain_min_score(meta.get("domain"))
+                    )
+                    if float_score < threshold and pos not in merged:
+                        continue
+                    if pos in merged:
+                        merged[pos]["score"] = max(
+                            float(merged[pos]["score"]), float_score
+                        )
+                    else:
+                        item = dict(chunk)
+                        item["score"] = float_score
+                        item["match_type"] = "semantic"
+                        item["kb_version"] = meta.get("kb_version") or self.kb_version
+                        merged[pos] = item
+            except (httpx.HTTPError, OSError, RuntimeError, ValueError) as exc:
+                import logging
+
+                logging.getLogger(__name__).warning(
+                    "Dense vector search skipped (using exact hits only): %s", exc
+                )
 
         ranked = sorted(merged.values(), key=lambda x: x["score"], reverse=True)
         return ranked[:top_k]
@@ -287,8 +428,11 @@ class FaissVectorStore(VectorStore):
             "store_type": "faiss",
             "store_path": str(self.store_path),
             "embed_model": self.embedder.model_name,
+            "kb_version": self.kb_version,
+            "kb_content_hash": self.kb_content_hash,
             "total_chunks": len(self.chunks),
             "indexed_terms": len(self._term_to_positions),
+            "domain_min_scores": get_domain_min_scores(),
             "domains": dict(domains),
             "sources": dict(sources),
         }
@@ -296,12 +440,15 @@ class FaissVectorStore(VectorStore):
     def reset(self) -> None:
         self.chunks = []
         self.index = None
+        self.kb_version = None
+        self.kb_content_hash = None
         self._id_to_pos = {}
         self._term_to_positions = {}
         if self.index_file.exists():
             self.index_file.unlink()
         if self.meta_file.exists():
             self.meta_file.unlink()
+        self._cleanup_stale_temps()
 
     def delete_by_document(self, doc_id: str) -> int:
         if not doc_id or not self.chunks:
@@ -378,7 +525,13 @@ class QdrantVectorStore(VectorStore):
                 ),
             )
 
-    def ingest(self, chunks: list[dict[str, Any]]) -> int:
+    def ingest(
+        self,
+        chunks: list[dict[str, Any]],
+        *,
+        kb_version: str | None = None,
+        kb_content_hash: str | None = None,
+    ) -> int:
         if not chunks:
             return 0
         texts = [str(c.get("text", "")).strip() for c in chunks if c.get("text")]
@@ -392,6 +545,9 @@ class QdrantVectorStore(VectorStore):
         points = []
         for idx, chunk in enumerate(valid_chunks):
             raw_id = str(chunk.get("id") or uuid.uuid4())
+            meta = dict(chunk.get("metadata", {}))
+            if kb_version:
+                meta.setdefault("kb_version", kb_version)
             point_id = str(uuid.uuid5(uuid.NAMESPACE_URL, raw_id))
             points.append(
                 self.qmodels.PointStruct(
@@ -400,7 +556,7 @@ class QdrantVectorStore(VectorStore):
                     payload={
                         "id": raw_id,
                         "text": chunk["text"],
-                        "metadata": chunk.get("metadata", {}),
+                        "metadata": meta,
                     },
                 )
             )
@@ -413,6 +569,7 @@ class QdrantVectorStore(VectorStore):
         filters: dict[str, Any] | None = None,
         top_k: int = 5,
         terms: list[str] | None = None,
+        min_score: float | None = None,
     ) -> list[dict[str, Any]]:
         combined_query = " ".join(filter(None, [query.strip(), *(terms or [])]))
         if not combined_query:

@@ -71,10 +71,28 @@ def get_refresh_token_days() -> int:
     return int(os.environ.get("REFRESH_TOKEN_EXPIRE_DAYS", "7"))
 
 
-def is_cookie_secure() -> bool:
+def is_cookie_secure(request: Request | None = None) -> bool:
     if is_production_env():
         return True
-    return os.environ.get("COOKIE_SECURE", "true").strip().lower() == "true"
+    explicit = os.environ.get("COOKIE_SECURE")
+    if explicit is not None and explicit.strip() != "":
+        return explicit.strip().lower() == "true"
+    if request is not None:
+        scheme = request.url.scheme.lower()
+        if (
+            scheme == "http"
+            and os.environ.get("TRUST_PROXY_HEADERS", "false").strip().lower() == "true"
+        ):
+            forwarded_proto = (
+                request.headers.get("x-forwarded-proto", "")
+                .split(",")[0]
+                .strip()
+                .lower()
+            )
+            if forwarded_proto:
+                scheme = forwarded_proto
+        return scheme == "https"
+    return True
 
 
 def get_jwt_secret() -> str:
@@ -155,8 +173,9 @@ def set_auth_cookies(
     *,
     access_token: str,
     refresh_token: str,
+    request: Request | None = None,
 ) -> None:
-    secure = is_cookie_secure()
+    secure = is_cookie_secure(request)
     response.set_cookie(
         key=ACCESS_COOKIE_NAME,
         value=access_token,
@@ -177,8 +196,11 @@ def set_auth_cookies(
     )
 
 
-def clear_auth_cookies(response: Response) -> None:
-    secure = is_cookie_secure()
+def clear_auth_cookies(
+    response: Response,
+    request: Request | None = None,
+) -> None:
+    secure = is_cookie_secure(request)
     response.delete_cookie(
         key=ACCESS_COOKIE_NAME,
         path="/",
@@ -242,6 +264,7 @@ def issue_session_cookies(
     response: Response,
     db: Database,
     user: dict[str, Any],
+    request: Request | None = None,
 ) -> None:
     """Create a fresh access JWT + refresh token family and attach HttpOnly cookies."""
     access_token = create_access_token(
@@ -260,4 +283,9 @@ def issue_session_cookies(
         family_id=family_uuid,
         expires_at=exp,
     )
-    set_auth_cookies(response, access_token=access_token, refresh_token=raw_refresh)
+    set_auth_cookies(
+        response,
+        access_token=access_token,
+        refresh_token=raw_refresh,
+        request=request,
+    )

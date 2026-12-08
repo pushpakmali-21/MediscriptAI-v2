@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import hmac
+import inspect
 import json
 import logging
 import os
@@ -41,10 +42,13 @@ from slowapi.util import get_remote_address
 
 from schemas.rag import SafetyTier
 from schemas.report import (
+    PROMPT_VERSION,
+    CitedContextStatement,
     DocumentCategory,
     ReportChatRequest,
     ReportChatResponse,
     ReportExplainResponse,
+    ReportStatement,
 )
 from services.common.auth import (
     internal_auth_headers,
@@ -78,6 +82,10 @@ from .auth import (
     verify_password,
 )
 from .cache import DocumentCache, get_cache
+from .citation_guard import (
+    enforce_citation_integrity_async,
+    sanitize_returned_citations,
+)
 from .crypto import validate_encryption_config
 from .database import Database, get_db
 from .ollama_client import (
@@ -91,14 +99,33 @@ from .ollama_client import (
     is_ollama_available,
 )
 from .pdf_utils import ExtractedDocument, extract_document_details
-from .rag_bridge import delete_document_vectors, format_rag_results, retrieve_chunks
+from .rag_bridge import (
+    delete_document_vectors,
+    format_rag_results,
+    resolve_kb_version,
+    retrieve_chunks,
+)
 from .report_analyzer import (
     build_safety_redirect_message,
     classify_document,
-    classify_question_safety,
+    classify_safety_routing,
     extract_medical_terms,
 )
 from .retention import nightly_retention_loop
+from .safety_guard import (
+    build_safe_policy_fallback,
+    sanitize_untrusted_text,
+    validate_generated_output,
+)
+from .traceability import (
+    OCR_VERIFY_THRESHOLD,
+    cross_check_numbers,
+    enrich_medication_traces,
+    extract_source_numbers,
+    extract_traceable_entities,
+    find_source_span,
+    normalize_extraction_source,
+)
 
 load_dotenv(Path(__file__).resolve().parents[3] / ".env")
 logger = logging.getLogger(__name__)
@@ -251,7 +278,7 @@ async def _gather_rag_for_text(
         query=lead_query,
         terms=terms,
         top_k=top_k,
-        min_score=0.35,
+        min_score=None,
     )
     raw_results.extend(primary_hits)
 
@@ -262,7 +289,7 @@ async def _gather_rag_for_text(
             query=tail_query,
             terms=tail_terms,
             top_k=4,
-            min_score=0.35,
+            min_score=None,
         )
         raw_results.extend(tail_hits)
 
@@ -293,6 +320,26 @@ def _parse_user_profile(
         except (ValueError, TypeError):
             pass
     return UserProfile()
+
+
+class VerifyMedicationRequest(BaseModel):
+    index: int = Field(..., ge=0)
+    medicine_name: str | None = None
+    dosage: str | None = None
+    frequency: str | None = None
+
+
+async def _call_with_supported_kwargs(fn: Any, /, **kwargs: Any) -> Any:
+    """Invoke async `fn` passing only keyword arguments accepted by its signature."""
+    sig = inspect.signature(fn)
+    params = sig.parameters
+    accepts_var_kw = any(
+        p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()
+    )
+    filtered = (
+        kwargs if accepts_var_kw else {k: v for k, v in kwargs.items() if k in params}
+    )
+    return await fn(**filtered)
 
 
 @asynccontextmanager
@@ -412,7 +459,7 @@ def _register_routes(application: FastAPI) -> None:
                 "pregnancy_flag": False,
             },
         )
-        issue_session_cookies(response, db, user)
+        issue_session_cookies(response, db, user, request=request)
         logger.info("Registered user_id=%s", user["id"])
         return {"status": "registered", "user": user}
 
@@ -434,7 +481,7 @@ def _register_routes(application: FastAPI) -> None:
                 detail="Invalid email or password.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-        issue_session_cookies(response, db, user)
+        issue_session_cookies(response, db, user, request=request)
         logger.info("User login succeeded user_id=%s", user["id"])
         return {
             "status": "authenticated",
@@ -463,7 +510,7 @@ def _register_routes(application: FastAPI) -> None:
         token_hash = hash_refresh_token(raw_refresh)
         record = db.get_refresh_token_by_hash(token_hash)
         if not record:
-            clear_auth_cookies(response)
+            clear_auth_cookies(response, request=request)
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid refresh token.",
@@ -472,7 +519,7 @@ def _register_routes(application: FastAPI) -> None:
         # Reuse detection: revoked refresh token presented again -> revoke family
         if record.get("revoked_at") is not None:
             db.revoke_token_family(str(record["family_id"]))
-            clear_auth_cookies(response)
+            clear_auth_cookies(response, request=request)
             logger.warning(
                 "Refresh token reuse detected for user_id=%s family_id=%s; family revoked.",
                 record["user_id"],
@@ -493,7 +540,7 @@ def _register_routes(application: FastAPI) -> None:
             exp_dt = exp_dt.replace(tzinfo=UTC)
         if exp_dt <= datetime.now(UTC):
             db.revoke_refresh_token_by_hash(token_hash)
-            clear_auth_cookies(response)
+            clear_auth_cookies(response, request=request)
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Refresh token expired.",
@@ -501,7 +548,7 @@ def _register_routes(application: FastAPI) -> None:
 
         user = db.get_user_by_id(str(record["user_id"]))
         if not user:
-            clear_auth_cookies(response)
+            clear_auth_cookies(response, request=request)
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="User account not found.",
@@ -522,7 +569,10 @@ def _register_routes(application: FastAPI) -> None:
             role=str(user.get("role", "user")),
         )
         set_auth_cookies(
-            response, access_token=new_access, refresh_token=new_raw_refresh
+            response,
+            access_token=new_access,
+            refresh_token=new_raw_refresh,
+            request=request,
         )
         return {
             "status": "refreshed",
@@ -544,7 +594,7 @@ def _register_routes(application: FastAPI) -> None:
         raw_refresh = request.cookies.get(REFRESH_COOKIE_NAME)
         if raw_refresh:
             db.revoke_refresh_token_by_hash(hash_refresh_token(raw_refresh))
-        clear_auth_cookies(response)
+        clear_auth_cookies(response, request=request)
         return {"status": "logged_out"}
 
     @application.post(
@@ -631,6 +681,7 @@ def _register_routes(application: FastAPI) -> None:
 
     @application.delete("/api/v1/me", status_code=status.HTTP_200_OK)
     async def delete_me(
+        request: Request,
         response: Response,
         current_user: CurrentUserDep,
         db: DbDep,
@@ -641,7 +692,7 @@ def _register_routes(application: FastAPI) -> None:
             cache.delete_document_cache(doc_id)
             await delete_document_vectors(doc_id)
         db.delete_user(current_user.id)
-        clear_auth_cookies(response)
+        clear_auth_cookies(response, request=request)
         logger.info("Deleted account and all D2 data for user_id=%s", current_user.id)
         return {"status": "account_deleted", "deleted_documents": len(doc_ids)}
 
@@ -713,6 +764,77 @@ def _register_routes(application: FastAPI) -> None:
             "vector_chunks_removed": vectors_removed,
         }
 
+    @application.get("/api/v1/safety-metadata", status_code=status.HTTP_200_OK)
+    async def safety_metadata_endpoint() -> dict[str, Any]:
+        from .safety.classifier import get_interaction_db_stats
+
+        db_stats = get_interaction_db_stats()
+        return {
+            "prompt_version": PROMPT_VERSION,
+            "ocr_verify_threshold": OCR_VERIFY_THRESHOLD,
+            "interaction_db": db_stats,
+            "is_exhaustive": False,
+        }
+
+    @application.post(
+        "/api/v1/documents/{doc_id}/verify-medication",
+        status_code=status.HTTP_200_OK,
+    )
+    async def verify_medication_endpoint(
+        doc_id: str,
+        req: VerifyMedicationRequest,
+        current_user: CurrentUserDep,
+        db: DbDep,
+    ) -> dict[str, Any]:
+        doc = db.get_document(doc_id, current_user.id)
+        if not doc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Document not found.",
+            )
+        meds = list(doc.get("medications") or [])
+        if req.index >= len(meds):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Medication item not found.",
+            )
+        target = dict(meds[req.index])
+        if req.medicine_name is not None and req.medicine_name.strip():
+            cleaned_name = req.medicine_name.strip()
+            target["medicine_name"] = cleaned_name
+            target["generic_name"] = cleaned_name
+        if req.dosage is not None:
+            target["dosage"] = req.dosage.strip()
+        if req.frequency is not None:
+            target["frequency"] = req.frequency.strip()
+        target["manually_verified"] = True
+        target["needs_review"] = False
+        target["needs_verification"] = False
+        target["verification_prompt"] = None
+        target["confidence"] = max(float(target.get("confidence", 0.0) or 0.0), 1.0)
+        meds[req.index] = target
+
+        from .safety.classifier import process_safety
+
+        saved_profile = db.get_profile(current_user.id)
+        user_profile = _parse_user_profile(None, saved_profile)
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            rechecked_meds = await process_safety(client, meds, user_profile)
+
+        rechecked_alerts: list[dict[str, Any]] = []
+        for med in rechecked_meds:
+            rechecked_alerts.extend((med.get("safety") or {}).get("alerts", []))
+
+        db.update_document_medications(
+            doc_id, current_user.id, rechecked_meds, rechecked_alerts
+        )
+        return {
+            "status": "verified",
+            "document_id": doc_id,
+            "medications": rechecked_meds,
+            "safety_alerts": rechecked_alerts,
+        }
+
     # ── Protected Document Processing & Chat Routes ────────────────
     @application.post("/api/v1/explain-report", response_model=ReportExplainResponse)
     @limiter.limit(_limit_upload)
@@ -762,9 +884,30 @@ def _register_routes(application: FastAPI) -> None:
 
             detected_category = classify_document(extracted_text, user_hint=doc_type)
             terms = extract_medical_terms(extracted_text)
+            extraction_src = normalize_extraction_source(
+                doc_info.extraction_method, doc_info.vlm_used
+            )
+            extracted_traces = extract_traceable_entities(
+                extracted_text,
+                ocr_words=doc_info.ocr_words,
+                extraction_method=doc_info.extraction_method,
+                vlm_used=doc_info.vlm_used,
+                base_confidence=doc_info.confidence,
+            )
 
             rag_context, retrieved_sources, glossary_terms = await _gather_rag_for_text(
                 extracted_text, terms=terms, top_k=10
+            )
+            safe_sources = sanitize_returned_citations(
+                retrieved_sources, retrieved_sources
+            )
+            kb_version = resolve_kb_version(safe_sources)
+
+            san_doc = sanitize_untrusted_text(
+                extracted_text, source_kind="explain_report_document"
+            )
+            san_rag = sanitize_untrusted_text(
+                rag_context, source_kind="explain_report_rag"
             )
 
             medications: list[dict[str, Any]] = []
@@ -773,7 +916,9 @@ def _register_routes(application: FastAPI) -> None:
 
             if detected_category == DocumentCategory.PRESCRIPTION.value:
                 try:
-                    structured = await extract_medical_data_local(extracted_text)
+                    structured = await extract_medical_data_local(
+                        san_doc.sanitized_text
+                    )
                     raw_meds = structured.get("medications") or []
                     diagnoses = [str(d) for d in (structured.get("diagnoses") or [])]
 
@@ -795,21 +940,33 @@ def _register_routes(application: FastAPI) -> None:
                         for m in raw_meds
                         if isinstance(m, dict)
                     ]
+                    traced_meds = enrich_medication_traces(
+                        formatted_meds,
+                        extracted_text,
+                        ocr_words=doc_info.ocr_words,
+                        extraction_method=doc_info.extraction_method,
+                        vlm_used=doc_info.vlm_used,
+                        base_confidence=doc_info.confidence,
+                    )
                     async with httpx.AsyncClient(timeout=5.0) as client:
                         medications = await process_safety(
-                            client, formatted_meds, user_profile
+                            client, traced_meds, user_profile
                         )
 
                     for med in medications:
                         safety_alerts.extend(
                             (med.get("safety") or {}).get("alerts", [])
                         )
-                        if not med.get("rag_context") and med.get("medicine_name"):
+                        if (
+                            not med.get("excluded_from_interactions")
+                            and not med.get("rag_context")
+                            and med.get("medicine_name")
+                        ):
                             med_hits = await retrieve_chunks(
                                 query=str(med["medicine_name"]),
                                 terms=[str(med["medicine_name"])],
                                 top_k=2,
-                                min_score=0.35,
+                                min_score=None,
                             )
                             if med_hits:
                                 med["rag_context"] = str(med_hits[0].get("text", ""))[
@@ -824,10 +981,16 @@ def _register_routes(application: FastAPI) -> None:
                     logger.warning("Optional medication structuring skipped: %s", exc)
 
             try:
-                llm_result = await explain_medical_report(
-                    report_text=extracted_text,
-                    rag_context=rag_context,
+                llm_result = await _call_with_supported_kwargs(
+                    explain_medical_report,
+                    report_text=san_doc.sanitized_text,
+                    rag_context=san_rag.sanitized_text,
                     document_type=detected_category,
+                    retrieved_chunks=safe_sources,
+                    kb_version=kb_version,
+                    ocr_words=doc_info.ocr_words,
+                    extraction_source=extraction_src,
+                    vlm_used=doc_info.vlm_used,
                 )
             except (httpx.HTTPError, ValueError, RuntimeError) as exc:
                 raise HTTPException(
@@ -835,18 +998,145 @@ def _register_routes(application: FastAPI) -> None:
                     detail=f"Local Ollama explanation failed: {exc!s}. Ensure Ollama is running with '{OLLAMA_MODEL}'.",
                 ) from exc
 
+            async def _regen_explanation(allowed: list[str]) -> str:
+                regen = await _call_with_supported_kwargs(
+                    explain_medical_report,
+                    report_text=san_doc.sanitized_text,
+                    rag_context=san_rag.sanitized_text,
+                    document_type=detected_category,
+                    strict_allowed_ids=allowed,
+                    retrieved_chunks=safe_sources,
+                    kb_version=kb_version,
+                    ocr_words=doc_info.ocr_words,
+                    extraction_source=extraction_src,
+                    vlm_used=doc_info.vlm_used,
+                )
+                return str(regen.get("explanation") or "")
+
+            (
+                verified_explanation,
+                citation_downgraded,
+                _,
+            ) = await enforce_citation_integrity_async(
+                str(llm_result.get("explanation") or ""),
+                safe_sources,
+                regenerate_fn=_regen_explanation,
+                glossary_terms=glossary_terms,
+            )
+
+            allowed_urls = [c.source_url for c in safe_sources if c.source_url]
+            contract_error = bool(llm_result.get("output_contract_error", False))
+            post_check = validate_generated_output(
+                verified_explanation,
+                report_text=extracted_text,
+                rag_text=rag_context,
+                allowed_urls=allowed_urls,
+            )
+            if not post_check.passed:
+                regenerated_policy_ok = False
+                try:
+                    retry_text = await _regen_explanation(
+                        [c.chunk_id for c in safe_sources if c.chunk_id]
+                    )
+                    recheck_policy = validate_generated_output(
+                        retry_text,
+                        report_text=extracted_text,
+                        rag_text=rag_context,
+                        allowed_urls=allowed_urls,
+                    )
+                    if recheck_policy.passed:
+                        verified_explanation = retry_text
+                        regenerated_policy_ok = True
+                except (httpx.HTTPError, ValueError, RuntimeError):
+                    pass
+                if not regenerated_policy_ok:
+                    verified_explanation = build_safe_policy_fallback(extracted_text)
+                    contract_error = True
+
+            # Deterministic cross-check on clinical numbers outside citation tags
+            verified_explanation, num_warnings = cross_check_numbers(
+                verified_explanation, extracted_text
+            )
+
+            raw_report_says = llm_result.get("report_says") or []
+            if raw_report_says:
+                report_says = [
+                    ReportStatement.model_validate(item) for item in raw_report_says
+                ]
+            else:
+                report_says = [
+                    ReportStatement(
+                        statement=ln.strip()[:240],
+                        source_label="from_report",
+                        source_span=find_source_span(
+                            extracted_text,
+                            ln.strip()[:120],
+                            ocr_words=doc_info.ocr_words,
+                            extraction_source=extraction_src,
+                            vlm_derived=doc_info.vlm_used,
+                        ),
+                    )
+                    for ln in extracted_text.splitlines()[:4]
+                    if ln.strip() and not ln.strip().startswith("--- Page")
+                ]
+
+            raw_general_context = llm_result.get("general_context") or []
+            if raw_general_context:
+                general_context = [
+                    CitedContextStatement.model_validate(item)
+                    for item in raw_general_context
+                ]
+            else:
+                general_context = [
+                    CitedContextStatement(
+                        statement=chunk.content[:220].strip(),
+                        source_label="from_verified_sources",
+                        chunk_id=chunk.chunk_id,
+                        source_title=chunk.source_title,
+                        source_url=chunk.source_url,
+                    )
+                    for chunk in safe_sources[:3]
+                    if chunk.chunk_id
+                ]
+
+            uncertainties = [
+                str(u)
+                for u in (llm_result.get("uncertainties") or [])
+                if str(u).strip()
+            ]
+            uncertainties.extend(num_warnings)
+            not_found = [
+                str(n)
+                for n in (llm_result.get("not_found_in_sources") or [])
+                if str(n).strip()
+            ]
+            questions = [
+                str(q)
+                for q in (llm_result.get("questions_for_doctor") or [])
+                if str(q).strip()
+            ] or [
+                "Could you explain what these measurements or findings mean for my care plan?",
+                "Are any follow-up tests or prescription clarifications needed?",
+            ]
+            injection_flagged = bool(
+                doc_info.hidden_text_filtered
+                or san_doc.injection_detected
+                or san_rag.injection_detected
+                or llm_result.get("injection_detected")
+            )
+
             saved_doc = db.create_document(
                 user_id=current_user.id,
                 document_type=detected_category,
                 extraction_method=doc_info.extraction_method,
                 page_count=doc_info.page_count,
                 extracted_text=extracted_text,
-                explanation=llm_result["explanation"],
+                explanation=verified_explanation,
                 medications=medications,
                 diagnoses=diagnoses,
                 safety_alerts=safety_alerts,
                 glossary_terms=[g.model_dump() for g in glossary_terms],
-                retrieved_sources=[s.model_dump() for s in retrieved_sources],
+                retrieved_sources=[s.model_dump() for s in safe_sources],
                 source_label="local_ollama_rag",
             )
             cache.set_doc_entry(
@@ -858,11 +1148,14 @@ def _register_routes(application: FastAPI) -> None:
                 },
             )
             logger.info(
-                "Explained document_id=%s user_id=%s category=%s pages=%d",
+                "Explained document_id=%s user_id=%s category=%s pages=%d kb_version=%s downgraded=%s contract_err=%s",
                 saved_doc["id"],
                 current_user.id,
                 detected_category,
                 doc_info.page_count,
+                kb_version,
+                citation_downgraded,
+                contract_error,
             )
 
             preview = extracted_text[:350] + (
@@ -871,19 +1164,33 @@ def _register_routes(application: FastAPI) -> None:
             return ReportExplainResponse(
                 status="success",
                 document_id=saved_doc["id"],
+                kb_version=kb_version,
+                prompt_version=str(llm_result.get("prompt_version") or PROMPT_VERSION),
                 source="local_ollama_rag",
                 model=llm_result["model"],
                 document_type=DocumentCategory(detected_category),
                 extraction_method=doc_info.extraction_method,
                 page_count=doc_info.page_count,
+                ocr_confidence=round(float(doc_info.confidence), 4),
+                vlm_used=doc_info.vlm_used,
                 text_preview=preview,
                 extracted_text=extracted_text,
-                explanation=llm_result["explanation"],
+                explanation=verified_explanation,
+                report_says=report_says,
+                general_context=general_context,
+                not_found_in_sources=not_found,
+                uncertainties=uncertainties,
+                questions_for_doctor=questions,
+                extracted_traces=extracted_traces,
+                numeric_cross_check_warnings=num_warnings,
+                injection_detected=injection_flagged,
+                output_contract_error=contract_error,
                 glossary_terms=glossary_terms,
-                retrieved_sources=retrieved_sources,
+                retrieved_sources=safe_sources,
                 medications=medications,
                 diagnoses=diagnoses,
                 safety_alerts=safety_alerts,
+                citation_integrity_downgraded=citation_downgraded,
                 disclaimer=llm_result["disclaimer"],
             )
 
@@ -905,8 +1212,15 @@ def _register_routes(application: FastAPI) -> None:
     ) -> ReportChatResponse:
         _ = request
         question = req.question.strip()
-        safety_tier = classify_question_safety(
+        safety_tier, routing_category = classify_safety_routing(
             question, has_report_context=bool(req.report_text.strip())
+        )
+        # Log ONLY routing category & metadata, never raw user message text (Phase 4.5)
+        logger.info(
+            "Chat triage routing_category=%s safety_tier=%s has_doc=%s",
+            routing_category,
+            safety_tier.value,
+            bool(req.document_id),
         )
 
         doc_id = req.document_id
@@ -917,7 +1231,9 @@ def _register_routes(application: FastAPI) -> None:
             )
 
         if safety_tier == SafetyTier.SAFETY_GUIDANCE_REDIRECT:
-            answer = build_safety_redirect_message(question)
+            answer = build_safety_redirect_message(
+                question, routing_category=routing_category
+            )
             db.create_chat_message(
                 user_id=current_user.id,
                 document_id=doc_id,
@@ -935,31 +1251,45 @@ def _register_routes(application: FastAPI) -> None:
             return ReportChatResponse(
                 status="success",
                 model=OLLAMA_MODEL,
+                prompt_version=PROMPT_VERSION,
                 safety_tier=SafetyTier.SAFETY_GUIDANCE_REDIRECT,
+                routing_category=routing_category,
                 answer=answer,
                 retrieved_sources=[],
+                injection_detected=(routing_category == "prompt_injection_blocked"),
                 medical_disclaimer=MEDICAL_DISCLAIMER,
             )
 
+        san_chat_doc = sanitize_untrusted_text(
+            req.report_text, source_kind="chat_report_context"
+        )
         q_terms = extract_medical_terms(question, max_terms=8)
         raw_hits = await retrieve_chunks(
             query=question,
             terms=q_terms,
             top_k=5,
-            min_score=0.35,
+            min_score=None,
         )
         rag_context, retrieved_sources, _ = format_rag_results(
             raw_hits, report_text=req.report_text
         )
+        san_chat_rag = sanitize_untrusted_text(
+            rag_context, source_kind="chat_rag_context"
+        )
+        safe_sources = sanitize_returned_citations(retrieved_sources, retrieved_sources)
+        kb_version = resolve_kb_version(safe_sources)
+        allowed_urls = [c.source_url for c in safe_sources if c.source_url]
 
         try:
             answer = await asyncio.wait_for(
-                answer_report_question(
+                _call_with_supported_kwargs(
+                    answer_report_question,
                     question=question,
-                    report_text=req.report_text,
-                    rag_context=rag_context,
+                    report_text=san_chat_doc.sanitized_text,
+                    rag_context=san_chat_rag.sanitized_text,
                     safety_tier=safety_tier.value,
                     history=[m.model_dump() for m in req.history],
+                    allowed_urls=allowed_urls,
                 ),
                 timeout=get_request_timeout_seconds(),
             )
@@ -974,6 +1304,44 @@ def _register_routes(application: FastAPI) -> None:
                 detail=f"Local Ollama chat failed: {exc!s}. Ensure Ollama is running.",
             ) from exc
 
+        async def _regen_chat(allowed: list[str]) -> str:
+            return await asyncio.wait_for(
+                _call_with_supported_kwargs(
+                    answer_report_question,
+                    question=question,
+                    report_text=san_chat_doc.sanitized_text,
+                    rag_context=san_chat_rag.sanitized_text,
+                    safety_tier=safety_tier.value,
+                    history=[m.model_dump() for m in req.history],
+                    strict_allowed_ids=allowed,
+                    allowed_urls=allowed_urls,
+                ),
+                timeout=get_request_timeout_seconds(),
+            )
+
+        (
+            verified_answer,
+            citation_downgraded,
+            _,
+        ) = await enforce_citation_integrity_async(
+            answer, safe_sources, regenerate_fn=_regen_chat
+        )
+
+        post_chat = validate_generated_output(
+            verified_answer,
+            report_text=req.report_text,
+            rag_text=rag_context,
+            allowed_urls=allowed_urls,
+        )
+        if not post_chat.passed:
+            verified_answer = build_safe_policy_fallback(req.report_text)
+
+        verified_answer, _ = cross_check_numbers(
+            verified_answer,
+            req.report_text,
+            extra_allowed_numbers=extract_source_numbers(rag_context),
+        )
+
         db.create_chat_message(
             user_id=current_user.id,
             document_id=doc_id,
@@ -985,17 +1353,24 @@ def _register_routes(application: FastAPI) -> None:
             user_id=current_user.id,
             document_id=doc_id,
             role="assistant",
-            content=answer,
+            content=verified_answer,
             safety_tier=safety_tier.value,
-            retrieved_sources=[s.model_dump() for s in retrieved_sources],
+            retrieved_sources=[s.model_dump() for s in safe_sources],
         )
 
         return ReportChatResponse(
             status="success",
             model=OLLAMA_MODEL,
+            kb_version=kb_version,
+            prompt_version=PROMPT_VERSION,
             safety_tier=safety_tier,
-            answer=answer,
-            retrieved_sources=retrieved_sources,
+            routing_category=routing_category,
+            answer=verified_answer,
+            retrieved_sources=safe_sources,
+            citation_integrity_downgraded=citation_downgraded,
+            injection_detected=(
+                san_chat_doc.injection_detected or san_chat_rag.injection_detected
+            ),
             medical_disclaimer=MEDICAL_DISCLAIMER,
         )
 
@@ -1091,18 +1466,38 @@ def _register_routes(application: FastAPI) -> None:
                         }
                     )
 
+                traced_meds = enrich_medication_traces(
+                    formatted_meds,
+                    doc_info.text,
+                    ocr_words=doc_info.ocr_words,
+                    extraction_method=doc_info.extraction_method,
+                    vlm_used=doc_info.vlm_used,
+                    base_confidence=doc_info.confidence,
+                )
+                extracted_traces = extract_traceable_entities(
+                    doc_info.text,
+                    ocr_words=doc_info.ocr_words,
+                    extraction_method=doc_info.extraction_method,
+                    vlm_used=doc_info.vlm_used,
+                    base_confidence=doc_info.confidence,
+                )
+
                 async with httpx.AsyncClient(timeout=5.0) as client:
                     enriched_meds = await process_safety(
-                        client, formatted_meds, user_profile
+                        client, traced_meds, user_profile
                     )
 
                 for med in enriched_meds:
-                    if not med.get("rag_context") and med.get("medicine_name"):
+                    if (
+                        not med.get("excluded_from_interactions")
+                        and not med.get("rag_context")
+                        and med.get("medicine_name")
+                    ):
                         hits = await retrieve_chunks(
                             query=str(med["medicine_name"]),
                             terms=[str(med["medicine_name"])],
                             top_k=1,
-                            min_score=0.35,
+                            min_score=None,
                         )
                         if hits:
                             med["rag_context"] = str(hits[0].get("text", ""))[:360]
@@ -1132,6 +1527,12 @@ def _register_routes(application: FastAPI) -> None:
                     "diagnoses": diagnoses,
                     "general_notes": str(extracted.get("general_notes") or ""),
                     "extracted_text": doc_info.text,
+                    "extracted_traces": [t.model_dump() for t in extracted_traces],
+                    "ocr_confidence": round(float(doc_info.confidence), 4),
+                    "vlm_used": doc_info.vlm_used,
+                    "extraction_source": normalize_extraction_source(
+                        doc_info.extraction_method, doc_info.vlm_used
+                    ),
                     "status": "success",
                     "source": f"local_ollama ({doc_info.extraction_method} + {OLLAMA_MODEL})",
                     "pipeline_status": {
@@ -1219,6 +1620,11 @@ def _register_routes(application: FastAPI) -> None:
                         "instructions": "",
                         "confidence": m.get("confidence", 0.0),
                         "needs_review": m.get("needs_review", False),
+                        "needs_verification": m.get("needs_review", False),
+                        "verification_prompt": m.get("verification_prompt"),
+                        "source_span": m.get("source_span"),
+                        "vlm_derived": m.get("vlm_derived", False),
+                        "extraction_source": m.get("extraction_source", "easyocr"),
                         "rag_context": "",
                     }
                     for m in medications

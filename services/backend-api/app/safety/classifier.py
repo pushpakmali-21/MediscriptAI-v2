@@ -7,6 +7,8 @@ from pydantic import BaseModel
 
 from services.common.auth import internal_auth_headers
 
+from ..traceability import OCR_VERIFY_THRESHOLD, VERIFICATION_PROMPT_TEXT
+
 
 class UserProfile(BaseModel):
     allergies: list[str] = []
@@ -29,6 +31,17 @@ def load_interactions_db() -> dict[str, Any]:
 
 
 INTERACTIONS_DB = load_interactions_db()
+
+
+def get_interaction_db_stats() -> dict[str, int]:
+    """Return exact counts of curated interaction rules for stated-limits disclosure."""
+    interactions_count = len(INTERACTIONS_DB.get("interactions") or [])
+    allergy_classes_count = len(INTERACTIONS_DB.get("allergies_cross_reactivity") or [])
+    return {
+        "interactions_count": interactions_count,
+        "allergy_classes_count": allergy_classes_count,
+        "total_rules": interactions_count + allergy_classes_count,
+    }
 
 
 async def get_rag_context(
@@ -232,24 +245,55 @@ async def process_safety(
     if not profile:
         profile = UserProfile()
 
-    prescribed_med_names = [
-        m.get("generic_name", m.get("medicine_name", "")) for m in extracted_meds
+    def _requires_verification(med_obj: dict[str, Any]) -> bool:
+        if bool(med_obj.get("manually_verified", False)):
+            return False
+        conf = float(med_obj.get("confidence", 1.0) or 0.0)
+        return bool(
+            med_obj.get("needs_verification")
+            or med_obj.get("needs_review")
+            or conf < OCR_VERIFY_THRESHOLD
+        )
+
+    # Exclude unverified low-confidence OCR values from interaction cross-checks until confirmed (Phase 4.4)
+    verified_med_names = [
+        str(m.get("generic_name") or m.get("medicine_name") or "")
+        for m in extracted_meds
+        if not _requires_verification(m)
+        and (m.get("generic_name") or m.get("medicine_name"))
     ]
-    prescribed_med_names = [name for name in prescribed_med_names if name]
 
     enriched_meds = []
     for med in extracted_meds:
         enriched_med = med.copy()
         gn = str(med.get("generic_name") or med.get("medicine_name") or "")
+        needs_verify = _requires_verification(enriched_med)
 
         # 1. Explain
         explain_text = explain_tier(med.get("dosage_parsed", {}))
 
+        if needs_verify:
+            enriched_med["excluded_from_interactions"] = True
+            enriched_med["needs_verification"] = True
+            enriched_med["needs_review"] = True
+            enriched_med["verification_prompt"] = VERIFICATION_PROMPT_TEXT
+            enriched_med["safety"] = {
+                "tier": "VerifyRequired",
+                "explain": explain_text,
+                "inform": {"text": "", "citations": []},
+                "alerts": [],
+                "excluded_from_interactions": True,
+                "verification_required": True,
+                "verification_message": VERIFICATION_PROMPT_TEXT,
+            }
+            enriched_meds.append(enriched_med)
+            continue
+
         # 2. Inform
         inform_data = await inform_tier(client, gn)
 
-        # 3. Guide
-        alerts = await guide_tier(client, gn, profile, prescribed_med_names)
+        # 3. Guide (only for confident or manually verified entries)
+        alerts = await guide_tier(client, gn, profile, verified_med_names)
 
         # Determine overall safety tier assigned to this med
         if alerts:
@@ -261,11 +305,15 @@ async def process_safety(
         else:
             tier = "None"
 
+        enriched_med["excluded_from_interactions"] = False
+        enriched_med["needs_verification"] = False
         enriched_med["safety"] = {
             "tier": tier,
             "explain": explain_text,
             "inform": inform_data,
             "alerts": alerts,
+            "excluded_from_interactions": False,
+            "verification_required": False,
         }
         # Backward compatibility for RAG context in meds list
         enriched_med["rag_context"] = inform_data.get("text", "")

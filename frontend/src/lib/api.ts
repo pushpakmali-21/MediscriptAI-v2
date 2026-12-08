@@ -1,17 +1,79 @@
-import type { AuthUserInfo, UserProfile } from "@/store/useUserStore";
+import { useUserStore, type AuthUserInfo, type UserProfile } from "@/store/useUserStore";
+
+export interface SourceSpan {
+  page: number;
+  start_char?: number | null;
+  end_char?: number | null;
+  snippet: string;
+  confidence?: number | null;
+  extraction_source?: string | null;
+  vlm_derived?: boolean;
+}
+
+export interface ReportStatement {
+  statement: string;
+  source_label: "from_report" | "from_verified_sources" | "not_available";
+  source_span?: SourceSpan | null;
+  chunk_id?: string | null;
+}
+
+export interface CitedContextStatement {
+  statement: string;
+  source_label: "from_verified_sources";
+  chunk_id: string;
+  source_title?: string | null;
+  source_url?: string | null;
+}
+
+export interface ExtractedValueTrace {
+  field_type: "medication" | "strength" | "frequency" | "date" | "lab_value";
+  name: string;
+  value: string;
+  unit?: string | null;
+  raw_text: string;
+  source_span: SourceSpan;
+  confidence: number;
+  extraction_source: string;
+  vlm_derived: boolean;
+  needs_verification: boolean;
+  verification_prompt?: string | null;
+}
+
+export interface SafetyMetadata {
+  prompt_version: string;
+  ocr_verify_threshold: number;
+  interaction_db: {
+    interactions_count: number;
+    allergy_classes_count: number;
+    total_rules: number;
+  };
+  is_exhaustive: boolean;
+}
 
 export interface ExtractedMedication {
   medicine_name?: string;
+  generic_name?: string;
   dosage?: string;
   frequency?: string;
   duration?: string;
   instructions?: string;
   rag_context?: string;
   confidence?: number;
+  source_span?: SourceSpan | null;
+  extraction_source?: string;
+  vlm_derived?: boolean;
+  needs_review?: boolean;
+  needs_verification?: boolean;
+  verification_prompt?: string | null;
+  excluded_from_interactions?: boolean;
+  manually_verified?: boolean;
   safety?: {
     tier?: string;
     explain?: string;
     inform?: { text?: string; citations?: string[] };
+    excluded_from_interactions?: boolean;
+    verification_required?: boolean;
+    verification_message?: string;
     alerts?: Array<{
       severity: string;
       type: string;
@@ -30,6 +92,9 @@ export interface PrescriptionExtraction {
   diagnoses?: string[];
   general_notes?: string;
   extracted_text?: string;
+  extracted_traces?: ExtractedValueTrace[];
+  ocr_confidence?: number | null;
+  vlm_used?: boolean;
 }
 
 export type DocumentCategory =
@@ -45,19 +110,29 @@ export type SafetyTier =
   | "safety_guidance_redirect";
 
 export interface GlossaryTermExplanation {
+  chunk_id?: string | null;
   term: string;
   domain: string;
   plain_explanation: string;
   context_in_report?: string | null;
   source_title: string;
+  publisher?: string | null;
   source_url?: string | null;
+  source_version?: string | null;
+  retrieved_at?: string | null;
+  kb_version?: string | null;
   relevance_score: number;
 }
 
 export interface RetrievedSourceChunk {
   chunk_id: string;
+  source_id?: string | null;
   source_title: string;
+  publisher?: string | null;
   source_url?: string | null;
+  source_version?: string | null;
+  retrieved_at?: string | null;
+  kb_version?: string | null;
   content: string;
   relevance_score: number;
 }
@@ -73,19 +148,33 @@ export interface SafetyAlertItem {
 export interface ReportExplainResult {
   status: string;
   document_id?: string | null;
+  kb_version?: string | null;
+  prompt_version?: string;
   source: string;
   model: string;
   document_type: DocumentCategory;
   extraction_method: string;
   page_count: number;
+  ocr_confidence?: number | null;
+  vlm_used?: boolean;
   text_preview: string;
   extracted_text: string;
   explanation: string;
+  report_says?: ReportStatement[];
+  general_context?: CitedContextStatement[];
+  not_found_in_sources?: string[];
+  uncertainties?: string[];
+  questions_for_doctor?: string[];
+  extracted_traces?: ExtractedValueTrace[];
+  numeric_cross_check_warnings?: string[];
+  injection_detected?: boolean;
+  output_contract_error?: boolean;
   glossary_terms: GlossaryTermExplanation[];
   retrieved_sources: RetrievedSourceChunk[];
   medications: ExtractedMedication[];
   diagnoses: string[];
   safety_alerts: SafetyAlertItem[];
+  citation_integrity_downgraded?: boolean;
   disclaimer: string;
 }
 
@@ -99,9 +188,11 @@ export interface ReportChatMessage {
 export interface ReportChatResult {
   status: string;
   model: string;
+  kb_version?: string | null;
   safety_tier: SafetyTier;
   answer: string;
   retrieved_sources: RetrievedSourceChunk[];
+  citation_integrity_downgraded?: boolean;
   medical_disclaimer: string;
 }
 
@@ -158,9 +249,35 @@ export interface AuthSessionPayload {
   profile: UserProfile;
 }
 
-const API_BASE_URL = (
+const CONFIGURED_API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api"
 ).replace(/\/+$/, "");
+
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1"]);
+
+/**
+ * Keep loopback API requests on the same hostname as the browser page
+ * (`localhost` vs `127.0.0.1`) so `SameSite=Lax` auth cookies are sent.
+ */
+export function getApiBaseUrl(): string {
+  if (typeof window !== "undefined") {
+    try {
+      const parsed = new URL(CONFIGURED_API_BASE_URL);
+      const pageHost = window.location.hostname;
+      if (
+        LOOPBACK_HOSTS.has(parsed.hostname) &&
+        LOOPBACK_HOSTS.has(pageHost) &&
+        parsed.hostname !== pageHost
+      ) {
+        parsed.hostname = pageHost;
+        return parsed.toString().replace(/\/+$/, "");
+      }
+    } catch {
+      // Keep configured URL if relative or non-standard.
+    }
+  }
+  return CONFIGURED_API_BASE_URL;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -250,12 +367,15 @@ async function fetchWithAuthRetry(
     return first;
   }
   const refreshed = await fetchWithTimeout(
-    `${API_BASE_URL}/v1/auth/refresh`,
+    `${getApiBaseUrl()}/v1/auth/refresh`,
     { method: "POST" },
     10000,
   ).catch(() => null);
   if (refreshed && refreshed.ok) {
     return fetchWithTimeout(url, options, timeoutMs);
+  }
+  if (refreshed && refreshed.status === 401) {
+    useUserStore.getState().logout();
   }
   return first;
 }
@@ -279,7 +399,7 @@ export async function registerUser(params: {
   password: string;
 }): Promise<AuthUserInfo> {
   const response = await fetchWithTimeout(
-    `${API_BASE_URL}/v1/auth/register`,
+    `${getApiBaseUrl()}/v1/auth/register`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -299,7 +419,7 @@ export async function loginUser(params: {
   password: string;
 }): Promise<AuthUserInfo> {
   const response = await fetchWithTimeout(
-    `${API_BASE_URL}/v1/auth/login`,
+    `${getApiBaseUrl()}/v1/auth/login`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -316,7 +436,7 @@ export async function loginUser(params: {
 
 export async function logoutUser(): Promise<void> {
   await fetchWithTimeout(
-    `${API_BASE_URL}/v1/auth/logout`,
+    `${getApiBaseUrl()}/v1/auth/logout`,
     { method: "POST" },
     10000,
   ).catch(() => null);
@@ -325,7 +445,7 @@ export async function logoutUser(): Promise<void> {
 export async function fetchCurrentUser(): Promise<AuthSessionPayload | null> {
   try {
     const response = await fetchWithAuthRetry(
-      `${API_BASE_URL}/v1/auth/me`,
+      `${getApiBaseUrl()}/v1/auth/me`,
       { method: "GET" },
       10000,
     );
@@ -347,7 +467,7 @@ export async function updateMedicalProfile(
   profile: UserProfile,
 ): Promise<UserProfile> {
   const response = await fetchWithAuthRetry(
-    `${API_BASE_URL}/v1/profile`,
+    `${getApiBaseUrl()}/v1/profile`,
     {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -372,7 +492,7 @@ export async function updateMedicalProfile(
 
 export async function fetchDocumentHistory(): Promise<DocumentSummaryItem[]> {
   const response = await fetchWithAuthRetry(
-    `${API_BASE_URL}/v1/documents`,
+    `${getApiBaseUrl()}/v1/documents`,
     { method: "GET" },
     15000,
   );
@@ -389,7 +509,7 @@ export async function fetchDocumentDetail(
   docId: string,
 ): Promise<DocumentDetailResponse> {
   const response = await fetchWithAuthRetry(
-    `${API_BASE_URL}/v1/documents/${encodeURIComponent(docId)}`,
+    `${getApiBaseUrl()}/v1/documents/${encodeURIComponent(docId)}`,
     { method: "GET" },
     15000,
   );
@@ -401,7 +521,7 @@ export async function fetchDocumentDetail(
 
 export async function deleteDocument(docId: string): Promise<void> {
   const response = await fetchWithAuthRetry(
-    `${API_BASE_URL}/v1/documents/${encodeURIComponent(docId)}`,
+    `${getApiBaseUrl()}/v1/documents/${encodeURIComponent(docId)}`,
     { method: "DELETE" },
     15000,
   );
@@ -414,7 +534,7 @@ export async function deleteDocument(docId: string): Promise<void> {
 
 export async function deleteAccount(): Promise<void> {
   const response = await fetchWithAuthRetry(
-    `${API_BASE_URL}/v1/me`,
+    `${getApiBaseUrl()}/v1/me`,
     { method: "DELETE" },
     15000,
   );
@@ -437,7 +557,7 @@ export async function extractPrescription(
   formData.append("gemini_consent", String(geminiConsent));
 
   const response = await fetchWithAuthRetry(
-    `${API_BASE_URL}/v1/extract`,
+    `${getApiBaseUrl()}/v1/extract`,
     {
       method: "POST",
       body: formData,
@@ -477,7 +597,7 @@ export async function explainMedicalDocument(params: {
   formData.append("use_vlm", String(params.useVlm ?? true));
 
   const response = await fetchWithAuthRetry(
-    `${API_BASE_URL}/v1/explain-report`,
+    `${getApiBaseUrl()}/v1/explain-report`,
     {
       method: "POST",
       body: formData,
@@ -506,7 +626,7 @@ export async function askReportFollowup(params: {
   history: ReportChatMessage[];
 }): Promise<ReportChatResult> {
   const response = await fetchWithAuthRetry(
-    `${API_BASE_URL}/v1/chat`,
+    `${getApiBaseUrl()}/v1/chat`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -538,7 +658,7 @@ export async function askReportFollowup(params: {
 }
 
 export async function checkBackendHealth(): Promise<BackendHealthStatus | null> {
-  const rootUrl = API_BASE_URL.replace(/\/api$/, "");
+  const rootUrl = getApiBaseUrl().replace(/\/api$/, "");
   try {
     const resp = await fetchWithTimeout(
       `${rootUrl}/health`,
@@ -550,4 +670,53 @@ export async function checkBackendHealth(): Promise<BackendHealthStatus | null> 
   } catch {
     return null;
   }
+}
+
+export async function fetchSafetyMetadata(): Promise<SafetyMetadata | null> {
+  try {
+    const resp = await fetchWithTimeout(
+      `${getApiBaseUrl()}/v1/safety-metadata`,
+      { method: "GET" },
+      4000,
+    );
+    if (!resp.ok) return null;
+    return (await resp.json()) as SafetyMetadata;
+  } catch {
+    return null;
+  }
+}
+
+export async function verifyExtractedMedication(params: {
+  documentId: string;
+  index: number;
+  medicineName?: string;
+  dosage?: string;
+  frequency?: string;
+}): Promise<{
+  medications: ExtractedMedication[];
+  safety_alerts: SafetyAlertItem[];
+}> {
+  const response = await fetchWithAuthRetry(
+    `${getApiBaseUrl()}/v1/documents/${encodeURIComponent(params.documentId)}/verify-medication`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        index: params.index,
+        medicine_name: params.medicineName,
+        dosage: params.dosage,
+        frequency: params.frequency,
+      }),
+    },
+    15000,
+  );
+  if (!response.ok) {
+    throw new Error(
+      await extractErrorDetail(response, "Failed to verify medication"),
+    );
+  }
+  return (await response.json()) as {
+    medications: ExtractedMedication[];
+    safety_alerts: SafetyAlertItem[];
+  };
 }

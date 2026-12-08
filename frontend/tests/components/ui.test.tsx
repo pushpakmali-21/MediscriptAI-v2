@@ -70,7 +70,8 @@ describe('UI Components', () => {
     )
     expect(screen.getByText('Gleason Score')).toBeInTheDocument()
     expect(screen.getByText('Pathology & Oncology')).toBeInTheDocument()
-    expect(screen.getByText('Source: NCI Dictionary of Cancer Terms')).toBeInTheDocument()
+    expect(screen.getByText('NCI Dictionary of Cancer Terms')).toBeInTheDocument()
+    expect(screen.getByTestId('source-chip')).toBeInTheDocument()
   })
 
   it('ReportChatPanel renders suggested prompts for pathology reports', () => {

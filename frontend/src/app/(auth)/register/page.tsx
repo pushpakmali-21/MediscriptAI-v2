@@ -27,11 +27,16 @@ export default function RegisterPage() {
     setIsSubmitting(true);
     try {
       const user = await registerUser({ name, email, password });
-      setAuth(true, user);
       const session = await fetchCurrentUser();
-      if (session) {
-        setProfile(session.profile);
+      if (!session) {
+        setAuth(false, null);
+        setError(
+          "Account created, but your browser did not retain the session cookie. Ensure the app and API use the same host (both localhost or both 127.0.0.1).",
+        );
+        return;
       }
+      setAuth(true, session.user ?? user);
+      setProfile(session.profile);
       router.push("/profile");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed.");

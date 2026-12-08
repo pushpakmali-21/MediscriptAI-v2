@@ -619,6 +619,37 @@ class Database:
             return None
         return self._hydrate_document(row)
 
+    def update_document_medications(
+        self,
+        doc_id: str,
+        user_id: str,
+        medications: list[dict[str, Any]],
+        safety_alerts: list[dict[str, Any]],
+    ) -> bool:
+        """Persist confirmed/verified medication items and recalculated safety alerts."""
+        try:
+            uuid.UUID(str(doc_id))
+        except ValueError:
+            return False
+        with self._cursor() as cur:
+            cur.execute(
+                self._adapt_sql(
+                    """
+                    UPDATE documents
+                    SET encrypted_medications_json = %s,
+                        encrypted_safety_alerts_json = %s
+                    WHERE id = %s AND user_id = %s
+                    """
+                ),
+                (
+                    encrypt_json(medications),
+                    encrypt_json(safety_alerts),
+                    doc_id,
+                    user_id,
+                ),
+            )
+            return cur.rowcount > 0
+
     def delete_document(self, doc_id: str, user_id: str) -> bool:
         try:
             uuid.UUID(str(doc_id))

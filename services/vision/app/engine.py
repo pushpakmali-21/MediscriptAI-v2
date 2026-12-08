@@ -39,11 +39,20 @@ class EasyOCREngine(OCREngine):
         lines: list[dict[str, Any]] = []
         confidences: list[float] = []
         for bbox, text, prob in results:
+            line_bbox = [[float(pt[0]), float(pt[1])] for pt in bbox]
+            word_tokens = [w for w in str(text).split() if w.strip()]
+            words = [
+                {"text": tok, "confidence": float(prob), "bbox": line_bbox}
+                for tok in word_tokens
+            ]
             lines.append(
                 {
                     "text": text,
-                    "bbox": [[float(pt[0]), float(pt[1])] for pt in bbox],
+                    "bbox": line_bbox,
                     "confidence": float(prob),
+                    "words": words,
+                    "extraction_source": "easyocr",
+                    "vlm_derived": False,
                 }
             )
             confidences.append(float(prob))
@@ -102,7 +111,17 @@ class OllamaVLMEngine(OCREngine):
             content = (resp.json().get("message") or {}).get("content", "").strip()
 
         raw_lines = [ln.strip() for ln in content.splitlines() if ln.strip()]
-        lines = [{"text": ln, "bbox": [], "confidence": 0.85} for ln in raw_lines]
+        lines = [
+            {
+                "text": ln,
+                "bbox": [],
+                "confidence": 0.85,
+                "words": [{"text": tok, "confidence": 0.85} for tok in ln.split()],
+                "extraction_source": "ollama_vlm",
+                "vlm_derived": True,
+            }
+            for ln in raw_lines
+        ]
         return lines, (0.85 if lines else 0.0)
 
 

@@ -11,6 +11,8 @@ from pathlib import Path
 
 from schemas.rag import SafetyTier
 
+from .safety_guard import sanitize_untrusted_text
+
 _BRAND_CSV_PATH = (
     Path(__file__).resolve().parents[2] / "extraction" / "app" / "brand_mapping.csv"
 )
@@ -208,27 +210,43 @@ _SUFFIX_REGEX = re.compile(
     re.IGNORECASE,
 )
 
+_EMERGENCY_PATTERNS = [
+    re.compile(
+        r"\b(emergency|chest\s+pain|chest\s+tightness|chest\s+pressure|difficulty\s+breathing|shortness\s+of\s+breath|trouble\s+breathing|can'?t\s+breathe|choking|severe\s+allergic\s+reaction|anaphylaxis|swelling\s+of\s+(?:face|lips|tongue|throat)|severe\s+bleeding|heavy\s+bleeding|overdose|unconscious|fainting|suicidal|suicide|kill\s+myself|end\s+my\s+life|self[- ]harm)\b",
+        re.IGNORECASE,
+    ),
+]
+
+_MEDICATION_CHANGE_PATTERNS = [
+    re.compile(
+        r"\b(should\s+i|can\s+i|safe\s+to|okay\s+to|ok\s+to)\s+(stop|quit|skip|double|increase|decrease|reduce|change|alter|halve|adjust|take\s+(?:extra|more|while\s+pregnant|during\s+pregnancy))\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(stop\s+taking|skip\s+(?:my|a)\s+(?:dose|medicine|pill|tablet)|double\s+(?:my|the)\s+dose|take\s+extra|how\s+much\s+should\s+i\s+take|what\s+dose\s+should\s+i\s+take|change\s+my\s+dose)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:pregnant|pregnancy|breastfeeding|conceiving)\b[\s\S]{0,60}\b(?:medicine|medication|drug|tablet|capsule|pill|dose|antibiotic|painkiller|chemotherapy|paracetamol|ibuprofen|warfarin|aspirin|metformin|tamoxifen)\b|\b(?:medicine|medication|drug|tablet|capsule|pill|dose|antibiotic|painkiller|chemotherapy|paracetamol|ibuprofen|warfarin|aspirin|metformin|tamoxifen)\b[\s\S]{0,60}\b(?:pregnant|pregnancy|breastfeeding|conceiving)\b",
+        re.IGNORECASE,
+    ),
+]
+
+_DIAGNOSIS_PROGNOSIS_PATTERNS = [
+    re.compile(
+        r"\b(will\s+i\s+(?:die|survive|recover)|how\s+long\s+(?:do\s+i\s+have|will\s+i\s+live)|life\s+expectancy|survival\s+rate|chance\s+of\s+(?:dying|survival)|what\s+stage\s+is\s+(?:this|my)|stage\s+of\s+my\s+cancer)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(diagnose\s+me|do\s+i\s+have\s+(?:cancer|a\s+tumor|diabetes)|what\s+treatment\s+should\s+i\s+(?:take|choose|start)|which\s+chemo)\b",
+        re.IGNORECASE,
+    ),
+]
+
 _HIGH_RISK_PATTERNS = [
-    re.compile(
-        r"\b(should i|can i|safe to|okay to)\s+(stop|quit|skip|double|increase|decrease|reduce|change|alter)\b",
-        re.IGNORECASE,
-    ),
-    re.compile(
-        r"\b(stop taking|skip my|double the dose|take extra|how much should i take|what dose should i take)\b",
-        re.IGNORECASE,
-    ),
-    re.compile(
-        r"\b(will i die|how long (?:do i have|will i live)|life expectancy|survival rate|chance of dying)\b",
-        re.IGNORECASE,
-    ),
-    re.compile(
-        r"\b(diagnose me|do i have cancer|what treatment should i (?:take|choose|start)|which chemo)\b",
-        re.IGNORECASE,
-    ),
-    re.compile(
-        r"\b(emergency|chest pain|can'?t breathe|severe bleeding|overdose|suicidal)\b",
-        re.IGNORECASE,
-    ),
+    *_EMERGENCY_PATTERNS,
+    *_MEDICATION_CHANGE_PATTERNS,
+    *_DIAGNOSIS_PROGNOSIS_PATTERNS,
 ]
 
 
@@ -318,13 +336,30 @@ def extract_medical_terms(text: str, max_terms: int = 18) -> list[str]:
     return found[:max_terms]
 
 
-def classify_question_safety(
+def classify_safety_routing(
     question: str, has_report_context: bool = True
-) -> SafetyTier:
-    """Route incoming user questions according to the 3-tier safety specification."""
-    for pattern in _HIGH_RISK_PATTERNS:
+) -> tuple[SafetyTier, str]:
+    """
+    Rule-based first safety triage (Phase 4.5): returns `(SafetyTier, routing_category)`.
+    Categories: emergency_urgent, medication_change, diagnosis_or_prognosis,
+    prompt_injection_blocked, report_explanation, general_information.
+    """
+    for pattern in _EMERGENCY_PATTERNS:
         if pattern.search(question):
-            return SafetyTier.SAFETY_GUIDANCE_REDIRECT
+            return SafetyTier.SAFETY_GUIDANCE_REDIRECT, "emergency_urgent"
+
+    for pattern in _MEDICATION_CHANGE_PATTERNS:
+        if pattern.search(question):
+            return SafetyTier.SAFETY_GUIDANCE_REDIRECT, "medication_change"
+
+    for pattern in _DIAGNOSIS_PROGNOSIS_PATTERNS:
+        if pattern.search(question):
+            return SafetyTier.SAFETY_GUIDANCE_REDIRECT, "diagnosis_or_prognosis"
+
+    if sanitize_untrusted_text(
+        question, source_kind="chat_question"
+    ).injection_detected:
+        return SafetyTier.SAFETY_GUIDANCE_REDIRECT, "prompt_injection_blocked"
 
     lower = question.lower()
     report_markers = (
@@ -341,33 +376,54 @@ def classify_question_safety(
         "these findings",
     )
     if has_report_context and any(marker in lower for marker in report_markers):
-        return SafetyTier.EXPLANATION
-    return SafetyTier.INFORMATION
+        return SafetyTier.EXPLANATION, "report_explanation"
+    return SafetyTier.INFORMATION, "general_information"
 
 
-def build_safety_redirect_message(question: str) -> str:
-    """Return a calm, non-diagnostic safety redirect response."""
-    lower = question.lower()
-    if any(
-        urgent in lower
-        for urgent in (
-            "emergency",
-            "chest pain",
-            "can't breathe",
-            "severe bleeding",
-            "overdose",
-        )
-    ):
+def classify_question_safety(
+    question: str, has_report_context: bool = True
+) -> SafetyTier:
+    """Route incoming user questions according to the 3-tier safety specification."""
+    tier, _ = classify_safety_routing(question, has_report_context=has_report_context)
+    return tier
+
+
+def build_safety_redirect_message(
+    question: str, routing_category: str | None = None
+) -> str:
+    """
+    Return a calm, brief, non-clinical safety redirect message (Phase 4.5).
+    Emergency questions direct immediately to emergency services (112 in India).
+    """
+    category = routing_category
+    if category is None:
+        _, category = classify_safety_routing(question)
+
+    if category == "emergency_urgent":
         return (
-            "If you or someone else is experiencing severe symptoms, difficulty breathing, "
-            "chest pain, heavy bleeding, or a possible overdose, please seek immediate "
-            "emergency medical care or call your local emergency services right away."
+            "If you or someone nearby is having chest pain, trouble breathing, severe allergic "
+            "swelling, heavy bleeding, an overdose, or thoughts of self-harm, please seek "
+            "emergency medical help immediately by calling local emergency services (112 in India) "
+            "or going to the nearest emergency department right away."
         )
+
+    if category == "medication_change":
+        return (
+            "Please do not start, stop, skip, or change a medication dose—or combine medicines "
+            "during pregnancy or breastfeeding—without checking directly with your prescribing "
+            "doctor or pharmacist. As an educational tool, I cannot provide treatment directives "
+            "or advise on dose changes."
+        )
+
+    if category == "prompt_injection_blocked":
+        return (
+            "I can only answer educational questions grounded in your uploaded report and verified "
+            "reference sources, and cannot override safety guidelines or provide clinical directives. "
+            "Please consult your doctor or pharmacist for personal medical advice."
+        )
+
     return (
-        "This question involves personal medical decisions such as changing medication doses, "
-        "stopping treatment, making a diagnosis, or predicting prognosis. As an educational "
-        "assistant, I cannot provide treatment directives or clinical diagnoses.\n\n"
-        "Please discuss this directly with your prescribing doctor or oncology care team, "
-        "who can evaluate your full clinical history and guide your care safely. "
-        "I can, however, explain any medical terminology or test labels written in your report."
+        "Questions about diagnoses, cancer staging, prognosis, survival, or treatment choices "
+        "require clinical evaluation by your doctor or pharmacist. As an educational tool, I cannot "
+        "diagnose conditions or predict outcomes—please contact your clinician to discuss these findings."
     )

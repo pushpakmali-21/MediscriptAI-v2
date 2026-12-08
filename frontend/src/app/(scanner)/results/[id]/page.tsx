@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { verifyExtractedMedication } from "@/lib/api";
+import { CapabilitiesPanel } from "@/components/scanner/CapabilitiesPanel";
 import { ExtractedRow } from "@/components/ui/ExtractedRow";
 import { ButtonLink } from "@/components/ui/Button";
 import { MarkdownReportView } from "@/components/scanner/MarkdownReportView";
 import { GlossaryCardList } from "@/components/scanner/GlossaryCardList";
 import { ReportChatPanel } from "@/components/scanner/ReportChatPanel";
+import { SourceChip } from "@/components/scanner/SourceChip";
 import { usePrescriptionStore } from "@/store/usePrescriptionStore";
 
 type ResultTab = "explanation" | "glossary" | "medications" | "chat";
@@ -26,11 +29,14 @@ export default function ResultsPage() {
   const appendChatMessage = usePrescriptionStore(
     (state) => state.appendChatMessage,
   );
+  const setReportResult = usePrescriptionStore((state) => state.setReportResult);
+  const setExtraction = usePrescriptionStore((state) => state.setExtraction);
   const uploadedFile = usePrescriptionStore((state) => state.uploadedFile);
   const previewUrl = usePrescriptionStore((state) => state.previewUrl);
 
   const [activeTab, setActiveTab] = useState<ResultTab>("explanation");
   const [showExtractedText, setShowExtractedText] = useState(false);
+  const [verifyingIdx, setVerifyingIdx] = useState<number | null>(null);
 
   useEffect(() => {
     return () => {
@@ -60,13 +66,62 @@ export default function ResultsPage() {
   const medications = reportResult?.medications ?? extraction?.medications ?? [];
   const diagnoses = reportResult?.diagnoses ?? extraction?.diagnoses ?? [];
   const glossaryTerms = reportResult?.glossary_terms ?? [];
+  const retrievedSources = reportResult?.retrieved_sources ?? [];
   const safetyAlerts = reportResult?.safety_alerts ?? [];
+  const reportSays = reportResult?.report_says ?? [];
+  const extractedTraces =
+    reportResult?.extracted_traces ?? extraction?.extracted_traces ?? [];
   const docText =
     reportResult?.extracted_text ?? extraction?.extracted_text ?? "";
 
   const hasLowConfidence = medications.some(
-    (m) => m.confidence !== undefined && m.confidence < 0.6,
+    (m) =>
+      !m.manually_verified &&
+      (m.needs_verification ||
+        m.needs_review ||
+        (m.confidence !== undefined && m.confidence < 0.75)),
   );
+
+  const activeDocId = reportResult?.document_id ?? extraction?.document_id ?? null;
+
+  const handleConfirmMedication = async (idx: number) => {
+    if (!activeDocId) return;
+    const target = medications[idx];
+    setVerifyingIdx(idx);
+    try {
+      const updated = await verifyExtractedMedication({
+        documentId: activeDocId,
+        index: idx,
+        medicineName: target?.medicine_name,
+        dosage: target?.dosage,
+        frequency: target?.frequency,
+      });
+      if (reportResult) {
+        setReportResult(
+          {
+            ...reportResult,
+            medications: updated.medications,
+            safety_alerts: updated.safety_alerts,
+          },
+          uploadedFile,
+          previewUrl,
+        );
+      } else if (extraction) {
+        setExtraction(
+          {
+            ...extraction,
+            medications: updated.medications,
+          },
+          uploadedFile,
+          previewUrl,
+        );
+      }
+    } catch {
+      // Allow user to retry confirmation without losing page state
+    } finally {
+      setVerifyingIdx(null);
+    }
+  };
 
   return (
     <div className="flex-1 bg-paper pb-20">
@@ -250,7 +305,31 @@ export default function ResultsPage() {
           {activeTab === "explanation" && (
             <div className="space-y-5">
               {reportResult ? (
-                <div className="rounded-xl border border-border bg-white p-6 shadow-xs">
+                <div className="rounded-xl border border-border bg-white p-6 shadow-xs space-y-4">
+                  {reportResult.citation_integrity_downgraded && (
+                    <div
+                      role="status"
+                      className="rounded-lg border border-signal bg-signal-light px-3.5 py-2.5 text-xs text-signal-dark"
+                    >
+                      Some generated references could not be matched to verified knowledge-base sources and were removed for accuracy.
+                    </div>
+                  )}
+                  {reportResult.output_contract_error && (
+                    <div
+                      role="status"
+                      className="rounded-lg border border-signal bg-signal-light px-3.5 py-2.5 text-xs text-signal-dark"
+                    >
+                      Partial safe summary shown because full structured validation did not complete cleanly. Please review your original snippets below.
+                    </div>
+                  )}
+                  {reportResult.injection_detected && (
+                    <div
+                      role="status"
+                      className="rounded-lg border border-border bg-paper-warm px-3.5 py-2.5 text-xs text-ink-light"
+                    >
+                      Hidden formatting or instruction-like text in this document was neutralized before analysis.
+                    </div>
+                  )}
                   <MarkdownReportView content={reportResult.explanation} />
                 </div>
               ) : (
@@ -259,6 +338,99 @@ export default function ResultsPage() {
                     View extracted medicines in the Medications tab.
                   </p>
                 </div>
+              )}
+
+              {(reportSays.length > 0 || extractedTraces.length > 0) && (
+                <section className="rounded-xl border border-border bg-white p-5 shadow-xs space-y-3">
+                  <h3 className="font-display text-base font-bold text-ink">
+                    Traceable Values &amp; Original Snippets
+                  </h3>
+                  {reportSays.length > 0 && (
+                    <ul className="space-y-2 text-xs text-ink-light">
+                      {reportSays.map((stmt, idx) => (
+                        <li
+                          key={idx}
+                          className="rounded-lg border border-border-light bg-paper-warm p-3 space-y-1"
+                        >
+                          <p className="font-medium text-ink">{stmt.statement}</p>
+                          {stmt.source_span?.snippet && (
+                            <p className="font-mono text-[11px] text-ink-muted">
+                              Original snippet (Page {stmt.source_span.page}
+                              {stmt.source_span.start_char !== undefined &&
+                              stmt.source_span.start_char !== null
+                                ? `, chars ${stmt.source_span.start_char}-${stmt.source_span.end_char}`
+                                : ""}
+                              ): &ldquo;{stmt.source_span.snippet}&rdquo;
+                            </p>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {extractedTraces.length > 0 && (
+                    <div className="space-y-1.5 pt-1">
+                      <p className="text-xs font-semibold text-ink">
+                        Extracted Numbers, Dates &amp; Readings
+                      </p>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {extractedTraces.map((tr, idx) => (
+                          <div
+                            key={`${tr.field_type}-${idx}`}
+                            title={`Page ${tr.source_span.page}, chars ${tr.source_span.start_char ?? "?"}-${tr.source_span.end_char ?? "?"}: ${tr.source_span.snippet}`}
+                            className="rounded-lg border border-border-light bg-paper px-3 py-2 text-xs"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-ink">
+                                {tr.name}: {tr.value}
+                                {tr.unit ? ` ${tr.unit}` : ""}
+                              </span>
+                              <span className="font-mono text-[10px] text-ink-muted">
+                                p.{tr.source_span.page}
+                              </span>
+                            </div>
+                            <p className="mt-1 font-mono text-[11px] text-ink-light truncate">
+                              &ldquo;{tr.source_span.snippet}&rdquo;
+                            </p>
+                            {tr.needs_verification && (
+                              <p className="mt-1 text-[11px] font-semibold text-signal-dark">
+                                Please verify this value against your document
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {retrievedSources.length > 0 && (
+                <section className="rounded-xl border border-border bg-white p-5 shadow-xs space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-display text-base font-bold text-ink">
+                      Verified Medical Sources ({retrievedSources.length})
+                    </h3>
+                    {reportResult?.kb_version && (
+                      <span className="rounded bg-paper-warm px-2 py-0.5 font-mono text-[11px] text-ink-muted">
+                        KB: {reportResult.kb_version}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {retrievedSources.map((src) => (
+                      <SourceChip
+                        key={src.chunk_id}
+                        chunkId={src.chunk_id}
+                        sourceTitle={src.source_title}
+                        publisher={src.publisher}
+                        sourceUrl={src.source_url}
+                        sourceVersion={src.source_version}
+                        retrievedAt={src.retrieved_at}
+                        kbVersion={src.kb_version ?? reportResult?.kb_version}
+                      />
+                    ))}
+                  </div>
+                </section>
               )}
 
               {diagnoses.length > 0 && (
@@ -315,6 +487,19 @@ export default function ResultsPage() {
                   }
                   confidence={medication.confidence}
                   ragContext={medication.rag_context}
+                  sourceSpan={medication.source_span}
+                  extractionSource={medication.extraction_source}
+                  vlmDerived={medication.vlm_derived}
+                  needsVerification={medication.needs_verification}
+                  verificationPrompt={medication.verification_prompt}
+                  excludedFromInteractions={medication.excluded_from_interactions}
+                  manuallyVerified={medication.manually_verified}
+                  isVerifying={verifyingIdx === index}
+                  onConfirmVerify={
+                    activeDocId
+                      ? () => handleConfirmMedication(index)
+                      : undefined
+                  }
                 />
               ))}
             </div>
@@ -330,6 +515,8 @@ export default function ResultsPage() {
               onAppendMessage={appendChatMessage}
             />
           )}
+
+          <CapabilitiesPanel />
 
           <div className="flex gap-4 pt-4 border-t border-border-light">
             <ButtonLink href="/dashboard" variant="secondary" className="w-full">

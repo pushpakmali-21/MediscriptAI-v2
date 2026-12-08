@@ -74,11 +74,17 @@ class OCRLine(BaseModel):
     text: str
     bbox: list[list[float]]
     confidence: float
+    page: int = 1
+    words: list[dict[str, Any]] = []
+    extraction_source: str | None = None
+    vlm_derived: bool = False
 
 
 class OCRExtractRequest(BaseModel):
     lines: list[OCRLine]
     overall_confidence: float
+    extraction_source: str | None = None
+    vlm_used: bool = False
 
 
 class ExtractedMedication(BaseModel):
@@ -91,7 +97,11 @@ class ExtractedMedication(BaseModel):
     dosage: dict[str, Any]
     confidence: float
     source_line_bbox: list[list[float]] | None
+    source_span: dict[str, Any] | None = None
+    extraction_source: str = "easyocr"
+    vlm_derived: bool = False
     needs_review: bool
+    verification_prompt: str | None = None
 
 
 class ExtractionResponse(BaseModel):
@@ -100,7 +110,28 @@ class ExtractionResponse(BaseModel):
     general_notes: str
 
 
-CONFIDENCE_THRESHOLD = float(os.environ.get("CONFIDENCE_THRESHOLD", "0.6"))
+# Calibrated from eval/baseline_rev1.md: clean printed EasyOCR stays >= 0.80,
+# whereas handwritten/noisy misreads sit under 0.75.
+CONFIDENCE_THRESHOLD = float(os.environ.get("CONFIDENCE_THRESHOLD", "0.75"))
+
+
+def _compute_field_confidence(
+    line: OCRLine, raw_name: str, strength: str | None
+) -> float:
+    """Compute per-field confidence from per-word OCR confidences when present."""
+    if not line.words:
+        return float(line.confidence)
+    targets = [tok.lower() for tok in raw_name.split() if tok.strip()]
+    if strength:
+        targets.append(strength.lower())
+    matched_confs = [
+        float(w.get("confidence", line.confidence))
+        for w in line.words
+        if str(w.get("text", "")).strip().lower() in targets
+    ]
+    if matched_confs:
+        return min(matched_confs)
+    return float(line.confidence)
 
 
 @app.get("/health")
@@ -208,12 +239,29 @@ def extract_entities(req: OCRExtractRequest):
 
         dosage_info = parse_dosage(dosage_text)
 
-        # Calculate combined confidence
-        line_conf = line.confidence
-        dose_conf = dosage_info["confidence"]
-        combined_conf = (line_conf + dose_conf) / 2
+        # Compute character offsets in stitched document text and per-field confidence
+        full_doc_text = "\n".join(ln.text for ln in lines)
+        line_offset = full_doc_text.find(line.text)
+        start_char = max(line_offset, 0)
+        end_char = start_char + len(line.text)
+
+        name_conf = _compute_field_confidence(line, raw_name, strength)
+        dose_conf = float(dosage_info.get("confidence") or 0.0)
+        if skip_next and line_idx + 1 < len(lines):
+            dose_line_conf = float(lines[line_idx + 1].confidence)
+            combined_conf = min(name_conf, (dose_conf + dose_line_conf) / 2.0)
+        else:
+            combined_conf = (name_conf + dose_conf) / 2.0
 
         needs_review = combined_conf < CONFIDENCE_THRESHOLD
+        vlm_derived = bool(
+            line.vlm_derived or req.vlm_used or (line.extraction_source == "ollama_vlm")
+        )
+        extraction_source = (
+            line.extraction_source
+            or req.extraction_source
+            or ("ollama_vlm" if vlm_derived else "easyocr")
+        )
 
         medications.append(
             ExtractedMedication(
@@ -224,9 +272,25 @@ def extract_entities(req: OCRExtractRequest):
                 form=form,
                 route=route,
                 dosage=dosage_info,
-                confidence=combined_conf,
+                confidence=round(combined_conf, 4),
                 source_line_bbox=dosage_bbox,
+                source_span={
+                    "page": line.page,
+                    "start_char": start_char,
+                    "end_char": end_char,
+                    "snippet": line.text,
+                    "confidence": round(combined_conf, 4),
+                    "extraction_source": extraction_source,
+                    "vlm_derived": vlm_derived,
+                },
+                extraction_source=extraction_source,
+                vlm_derived=vlm_derived,
                 needs_review=needs_review,
+                verification_prompt=(
+                    "Please verify this value against your document"
+                    if needs_review
+                    else None
+                ),
             )
         )
 

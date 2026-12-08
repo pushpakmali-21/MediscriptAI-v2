@@ -195,6 +195,51 @@ async def test_cookie_flags_refresh_rotation_reuse_detection_and_logout():
 
 
 @pytest.mark.asyncio
+async def test_dev_http_omits_secure_cookie_flag_when_cookie_secure_unset(monkeypatch):
+    monkeypatch.delenv("COOKIE_SECURE", raising=False)
+    monkeypatch.setenv("ENV", "development")
+
+    async with AsyncClient(
+        transport=ASGITransport(app=main.app), base_url="http://localhost:8000"
+    ) as client:
+        reg = await client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "localhttp@example.com",
+                "password": "StrongPassword123!",
+                "name": "Local User",
+            },
+        )
+        assert reg.status_code == 201
+        set_cookies = reg.headers.get_list("set-cookie")
+        assert set_cookies
+        for cookie_hdr in set_cookies:
+            lower = cookie_hdr.lower()
+            assert "httponly" in lower
+            assert "samesite=lax" in lower
+            assert "secure" not in lower
+
+        me = await client.get("/api/v1/auth/me")
+        assert me.status_code == 200
+
+    monkeypatch.setenv("ENV", "production")
+    monkeypatch.setenv("JWT_SECRET_KEY", "prod-jwt-signing-secret-32-bytes-minimum")
+    async with AsyncClient(
+        transport=ASGITransport(app=main.app), base_url="http://localhost:8000"
+    ) as prod_client:
+        login = await prod_client.post(
+            "/api/v1/auth/login",
+            json={
+                "email": "localhttp@example.com",
+                "password": "StrongPassword123!",
+            },
+        )
+        assert login.status_code == 200
+        for cookie_hdr in login.headers.get_list("set-cookie"):
+            assert "secure" in cookie_hdr.lower()
+
+
+@pytest.mark.asyncio
 async def test_local_admin_password_reset_api_and_cli(monkeypatch):
     monkeypatch.setenv("LOCAL_ADMIN_RESET_SECRET", "local-only-reset-secret-32-bytes!!")
     async with AsyncClient(
@@ -495,10 +540,15 @@ async def test_internal_services_reject_unauthenticated_calls_and_protect_reset(
         assert (await r_client.post("/ingest", json={"chunks": []})).status_code == 401
         assert (await r_client.delete("/documents/doc-1")).status_code == 401
 
-        # INTERNAL_API_TOKEN works on /stats and /retrieve, but MUST fail on /ingest
+        # INTERNAL_API_TOKEN works on /retrieve, but MUST fail on /stats and /ingest
         assert (
             await r_client.get(
                 "/stats", headers={"Authorization": f"Bearer {internal_token}"}
+            )
+        ).status_code == 401
+        assert (
+            await r_client.get(
+                "/stats", headers={"Authorization": f"Bearer {admin_token}"}
             )
         ).status_code == 200
         assert (

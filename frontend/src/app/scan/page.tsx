@@ -12,6 +12,7 @@ import {
 import { usePrescriptionStore } from "@/store/usePrescriptionStore";
 import { useUserStore } from "@/store/useUserStore";
 import { Button } from "@/components/ui/Button";
+import { CapabilitiesPanel } from "@/components/scanner/CapabilitiesPanel";
 
 const MAX_FILE_SIZE_MB = 15;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
@@ -494,6 +495,10 @@ export default function ScanPage() {
             prescriptions stay entirely on your local device. Nothing is sent to
             external cloud LLM APIs.
           </p>
+        </div>
+
+        <div className="mt-6">
+          <CapabilitiesPanel />
         </div>
       </div>
     </div>

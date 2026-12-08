@@ -9,7 +9,7 @@ export interface ConfidenceBadgeProps {
 export const ConfidenceBadge: React.FC<ConfidenceBadgeProps> = ({ confidence, className }) => {
   let level: "high" | "medium" | "low" = "low";
   if (confidence >= 0.85) level = "high";
-  else if (confidence >= 0.6) level = "medium";
+  else if (confidence >= 0.75) level = "medium";
 
   const config = {
     high: {

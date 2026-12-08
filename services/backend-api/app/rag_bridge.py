@@ -57,7 +57,7 @@ async def retrieve_chunks(
     terms: list[str] | None = None,
     filters: dict[str, Any] | None = None,
     top_k: int = 8,
-    min_score: float = 0.35,
+    min_score: float | None = None,
 ) -> list[dict[str, Any]]:
     """Retrieve relevant chunks via RAG HTTP service or direct local FAISS store."""
     payload = {
@@ -90,8 +90,11 @@ async def retrieve_chunks(
             filters=filters,
             top_k=top_k,
             terms=terms,
+            min_score=min_score,
         )
-        return [r for r in raw_hits if float(r.get("score", 0.0)) >= min_score]
+        if min_score is not None:
+            return [r for r in raw_hits if float(r.get("score", 0.0)) >= min_score]
+        return raw_hits
     except (httpx.HTTPError, ValueError, RuntimeError, OSError) as exc:
         logger.warning("Direct FAISS retrieve failed: %s", exc)
         return []
@@ -123,14 +126,53 @@ async def delete_document_vectors(doc_id: str) -> int:
         return 0
 
 
+_SOURCE_REGISTRY_CACHE: dict[str, dict[str, Any]] | None = None
+
+
+def _get_source_registry_map() -> dict[str, dict[str, Any]]:
+    """Lazily load corpus SOURCES.yaml metadata keyed by source_id as provenance fallback."""
+    global _SOURCE_REGISTRY_CACHE
+    if _SOURCE_REGISTRY_CACHE is not None:
+        return _SOURCE_REGISTRY_CACHE
+    registry: dict[str, dict[str, Any]] = {}
+    sources_path = PROJECT_ROOT / "data" / "corpus" / "SOURCES.yaml"
+    if sources_path.is_file():
+        try:
+            import yaml
+
+            raw = yaml.safe_load(sources_path.read_text(encoding="utf-8")) or {}
+            for entry in raw.get("sources") or []:
+                if isinstance(entry, dict) and entry.get("id"):
+                    registry[str(entry["id"])] = entry
+        except (OSError, ValueError, ImportError) as exc:
+            logger.debug("Could not load SOURCES.yaml fallback map: %s", exc)
+    _SOURCE_REGISTRY_CACHE = registry
+    return registry
+
+
+def resolve_kb_version(citations: list[RetrievedContextChunk]) -> str | None:
+    """Return consistent kb_version across retrieved citations or live direct store."""
+    for src in citations:
+        if src.kb_version:
+            return src.kb_version
+    store = _get_direct_faiss_store()
+    if store is not None:
+        try:
+            return store.stats().get("kb_version")
+        except (OSError, RuntimeError, ValueError, AttributeError) as exc:
+            logger.debug("Could not read direct store kb_version: %s", exc)
+            return None
+    return None
+
+
 def format_rag_results(
     results: list[dict[str, Any]],
     report_text: str = "",
 ) -> tuple[str, list[RetrievedContextChunk], list[GlossaryTermExplanation]]:
     """
     Convert raw RAG hits into:
-      1. Grounded prompt context string with numbered source labels
-      2. RetrievedContextChunk list for API citations
+      1. Grounded prompt context string with explicit `[chunk_id]` tags and provenance
+      2. RetrievedContextChunk list for structured API citations
       3. GlossaryTermExplanation list for interactive UI term cards
     """
     deduped: list[dict[str, Any]] = []
@@ -142,6 +184,7 @@ def format_rag_results(
         seen_ids.add(cid)
         deduped.append(item)
 
+    registry = _get_source_registry_map()
     prompt_lines: list[str] = []
     citations: list[RetrievedContextChunk] = []
     glossary: list[GlossaryTermExplanation] = []
@@ -153,23 +196,63 @@ def format_rag_results(
         text = str(item.get("text", "")).strip()
         if not text:
             continue
+        chunk_id = str(item.get("id") or meta.get("chunk_id") or f"chunk-{idx}")
+        source_id = str(meta.get("source_id") or meta.get("source") or "").strip()
+        if not source_id and ":" in chunk_id:
+            prefix = chunk_id.split(":", 1)[0]
+            prefix_map = {
+                "nci": "nci_cancer_terms",
+                "medlineplus": "medlineplus",
+                "openfda": "openfda",
+                "core": "core_medical_glossary",
+                "brand": "regional_brand_mapping",
+            }
+            source_id = prefix_map.get(prefix, prefix)
+
+        reg_entry = registry.get(source_id, {})
         source_title = str(
             meta.get("source_title")
-            or meta.get("source")
+            or reg_entry.get("title")
+            or source_id
             or "Local Medical Knowledge Base"
         )
-        source_url = meta.get("source_url")
+        publisher = (
+            str(meta.get("publisher") or reg_entry.get("publisher") or "") or None
+        )
+        source_url = (
+            str(meta.get("source_url") or reg_entry.get("url") or "").strip() or None
+        )
+        source_version = (
+            str(
+                meta.get("source_version") or reg_entry.get("version_or_edition") or ""
+            ).strip()
+            or None
+        )
+        retrieved_at = (
+            str(meta.get("retrieved_at") or reg_entry.get("retrieved_at") or "").strip()
+            or None
+        )
+        kb_version = (
+            str(item.get("kb_version") or meta.get("kb_version") or "").strip() or None
+        )
         score = min(1.0, max(0.0, float(item.get("score", 0.0))))
-        chunk_id = str(item.get("id") or f"chunk-{idx}")
         term = str(meta.get("term") or source_title)
         domain = str(meta.get("domain") or "general_medical")
 
-        prompt_lines.append(f"[Source {idx} — {source_title}]: {text}")
+        prompt_lines.append(
+            f"[{chunk_id}] ({source_title}; publisher={publisher or 'Local KB'}; "
+            f"version={source_version or 'unversioned'}; retrieved={retrieved_at or 'unknown'}): {text}"
+        )
         citations.append(
             RetrievedContextChunk(
                 chunk_id=chunk_id,
+                source_id=source_id or None,
                 source_title=source_title,
+                publisher=publisher,
                 source_url=source_url,
+                source_version=source_version,
+                retrieved_at=retrieved_at,
+                kb_version=kb_version,
                 content=text,
                 relevance_score=score,
             )
@@ -193,12 +276,17 @@ def format_rag_results(
             seen_glossary_terms.add(term_key)
             glossary.append(
                 GlossaryTermExplanation(
+                    chunk_id=chunk_id,
                     term=term,
                     domain=domain,
                     plain_explanation=text,
                     context_in_report=context_line,
                     source_title=source_title,
+                    publisher=publisher,
                     source_url=source_url,
+                    source_version=source_version,
+                    retrieved_at=retrieved_at,
+                    kb_version=kb_version,
                     relevance_score=score,
                 )
             )

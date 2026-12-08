@@ -8,6 +8,7 @@ import {
 } from "@/lib/api";
 import { Button } from "@/components/ui/Button";
 import { MarkdownReportView } from "./MarkdownReportView";
+import { SourceChip } from "./SourceChip";
 
 const SUGGESTED_QUESTIONS: Record<DocumentCategory, string[]> = {
   pathology_biopsy: [
@@ -153,12 +154,16 @@ export const ReportChatPanel: React.FC<ReportChatPanelProps> = ({
                 msg.sources.length > 0 && (
                   <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-border-light pt-2">
                     {msg.sources.map((src) => (
-                      <span
+                      <SourceChip
                         key={src.chunk_id}
-                        className="rounded bg-brand-light px-2 py-0.5 text-[11px] text-brand"
-                      >
-                        {src.source_title}
-                      </span>
+                        chunkId={src.chunk_id}
+                        sourceTitle={src.source_title}
+                        publisher={src.publisher}
+                        sourceUrl={src.source_url}
+                        sourceVersion={src.source_version}
+                        retrievedAt={src.retrieved_at}
+                        kbVersion={src.kb_version}
+                      />
                     ))}
                   </div>
                 )}
