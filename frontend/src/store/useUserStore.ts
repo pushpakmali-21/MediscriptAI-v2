@@ -8,6 +8,8 @@ export interface UserProfile {
   chronicConditions: string[];
   currentMedicines: string[];
   pregnancyFlag?: boolean;
+  lactationFlag?: boolean;
+  updatedAt?: string | null;
 }
 
 export interface AuthUserInfo {

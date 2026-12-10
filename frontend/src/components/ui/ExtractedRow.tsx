@@ -21,6 +21,9 @@ export interface ExtractedRowProps {
   manuallyVerified?: boolean;
   onConfirmVerify?: () => void;
   isVerifying?: boolean;
+  onAddToProfile?: () => void;
+  isInProfile?: boolean;
+  isAddingToProfile?: boolean;
   className?: string;
   isDemo?: boolean;
 }
@@ -42,10 +45,18 @@ export const ExtractedRow: React.FC<ExtractedRowProps> = ({
   manuallyVerified,
   onConfirmVerify,
   isVerifying,
+  onAddToProfile,
+  isInProfile,
+  isAddingToProfile,
   className,
   isDemo
 }) => {
   const showVerificationBanner = Boolean(needsVerification && !manuallyVerified);
+  const trimmedRagContext = ragContext?.trim();
+  const showRagContext = Boolean(
+    trimmedRagContext &&
+      trimmedRagContext !== "No trusted source information found."
+  );
 
   return (
     <div className={cn("p-4 rounded-lg bg-[var(--color-paper)] border border-[var(--color-border)] flex flex-col gap-3", className)}>
@@ -81,7 +92,7 @@ export const ExtractedRow: React.FC<ExtractedRowProps> = ({
           </span>
         </div>
         
-        {confidence !== undefined && (
+        {confidence !== undefined && !vlmDerived && (
           <ConfidenceBadge confidence={confidence} />
         )}
       </div>
@@ -145,9 +156,30 @@ export const ExtractedRow: React.FC<ExtractedRowProps> = ({
           </div>
         )}
         
-        {ragContext && (
+        {showRagContext && trimmedRagContext && (
           <div className="mt-1 p-3 rounded-md bg-[var(--color-brand-light)] text-brand-dark text-sm border border-brand/10">
-            {ragContext.split('**').map((part, i) => i % 2 === 1 ? <strong key={i} className="font-semibold text-brand">{part}</strong> : part)}
+            {trimmedRagContext.split('**').map((part, i) => i % 2 === 1 ? <strong key={i} className="font-semibold text-brand">{part}</strong> : part)}
+          </div>
+        )}
+
+        {(onAddToProfile || isInProfile) && medicineName !== "Unknown" && (
+          <div className="flex items-center justify-end pt-1">
+            {isInProfile ? (
+              <span className="text-[11px] font-medium text-success">
+                Saved in Current Medications
+              </span>
+            ) : (
+              onAddToProfile && (
+                <button
+                  type="button"
+                  disabled={isAddingToProfile}
+                  onClick={onAddToProfile}
+                  className="rounded-md border border-border bg-white px-2.5 py-1 text-[11px] font-semibold text-ink-light hover:border-brand hover:text-brand disabled:opacity-50 transition-colors"
+                >
+                  {isAddingToProfile ? "Adding..." : "+ Add to Current Meds"}
+                </button>
+              )
+            )}
           </div>
         )}
       </div>

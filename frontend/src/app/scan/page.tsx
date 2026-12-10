@@ -51,7 +51,29 @@ export default function ScanPage() {
   const previewTransferredRef = useRef(false);
   const router = useRouter();
   const setReportResult = usePrescriptionStore((state) => state.setReportResult);
-  const { isAuthenticated, isAuthChecked } = useUserStore();
+  const { isAuthenticated, isAuthChecked, profile } = useUserStore();
+
+  const activeProfileChecks: string[] = [];
+  if (profile?.allergies?.length) {
+    activeProfileChecks.push(
+      `${profile.allergies.length} ${profile.allergies.length === 1 ? "allergy" : "allergies"}`,
+    );
+  }
+  if (profile?.currentMedicines?.length) {
+    activeProfileChecks.push(
+      `${profile.currentMedicines.length} current ${profile.currentMedicines.length === 1 ? "med" : "meds"}`,
+    );
+  }
+  if (profile?.chronicConditions?.length) {
+    activeProfileChecks.push(
+      `${profile.chronicConditions.length} ${profile.chronicConditions.length === 1 ? "condition" : "conditions"}`,
+    );
+  }
+  if (profile?.pregnancyFlag) activeProfileChecks.push("Pregnancy");
+  if (profile?.lactationFlag) activeProfileChecks.push("Lactation");
+  const ageNum = profile?.age ? Number(profile.age) : NaN;
+  if (Number.isFinite(ageNum) && ageNum < 18) activeProfileChecks.push("Pediatric age");
+  if (Number.isFinite(ageNum) && ageNum >= 65) activeProfileChecks.push("Age 65+");
 
   useEffect(() => {
     checkBackendHealth().then((info) => {
@@ -186,6 +208,29 @@ export default function ScanPage() {
                 create an account
               </Link>
               .
+            </div>
+          )}
+          {isAuthChecked && isAuthenticated && (
+            <div
+              data-testid="scan-profile-status"
+              className="mt-4 mx-auto max-w-xl rounded-lg border border-border bg-white px-4 py-2.5 text-xs text-ink-light flex flex-wrap items-center justify-between gap-2"
+            >
+              <span>
+                {activeProfileChecks.length > 0 ? (
+                  <>
+                    <strong className="text-ink">Profile safety checks active:</strong>{" "}
+                    {activeProfileChecks.join(" · ")}
+                  </>
+                ) : (
+                  "No medical profile details saved yet — only document drug-drug checks will run."
+                )}
+              </span>
+              <Link
+                href="/profile"
+                className="font-semibold text-brand hover:underline shrink-0"
+              >
+                {activeProfileChecks.length > 0 ? "Edit Profile" : "Complete Medical Profile"}
+              </Link>
             </div>
           )}
         </div>

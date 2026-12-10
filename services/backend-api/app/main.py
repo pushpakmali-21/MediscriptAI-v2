@@ -35,7 +35,7 @@ from fastapi import (
 )
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
@@ -153,6 +153,41 @@ ALLOWED_HEADERS = [
 ]
 
 
+def _normalize_profile_items(
+    items: list[str], *, max_items: int = 50, max_len: int = 120
+) -> list[str]:
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for raw in items:
+        val = str(raw).strip()
+        if not val:
+            continue
+        if len(val) > max_len:
+            raise ValueError(f"Each entry must be at most {max_len} characters.")
+        key = val.lower()
+        if key not in seen:
+            seen.add(key)
+            cleaned.append(val)
+        if len(cleaned) > max_items:
+            raise ValueError(f"Cannot store more than {max_items} entries per field.")
+    return cleaned
+
+
+def _validate_numeric_profile_field(
+    value: str, *, field_label: str, min_val: float, max_val: float
+) -> str:
+    raw = value.strip()
+    if not raw:
+        return ""
+    try:
+        num = float(raw)
+    except ValueError as exc:
+        raise ValueError(f"{field_label} must be a valid number.") from exc
+    if num < min_val or num > max_val:
+        raise ValueError(f"{field_label} must be between {min_val:g} and {max_val:g}.")
+    return str(int(num)) if num.is_integer() else f"{num:g}"
+
+
 class UserProfilePayload(BaseModel):
     name: str = Field(default="", max_length=120)
     age: str = Field(default="", max_length=16)
@@ -161,6 +196,31 @@ class UserProfilePayload(BaseModel):
     chronic_conditions: list[str] = Field(default_factory=list)
     current_medications: list[str] = Field(default_factory=list)
     pregnancy_flag: bool = False
+    lactation_flag: bool = False
+
+    @field_validator("name")
+    @classmethod
+    def _strip_name(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("age")
+    @classmethod
+    def _validate_age(cls, value: str) -> str:
+        return _validate_numeric_profile_field(
+            value, field_label="Age", min_val=0, max_val=120
+        )
+
+    @field_validator("weight")
+    @classmethod
+    def _validate_weight(cls, value: str) -> str:
+        return _validate_numeric_profile_field(
+            value, field_label="Weight (kg)", min_val=0.5, max_val=500
+        )
+
+    @field_validator("allergies", "chronic_conditions", "current_medications")
+    @classmethod
+    def _validate_profile_lists(cls, value: list[str]) -> list[str]:
+        return _normalize_profile_items(value)
 
 
 def parse_allowed_origins(
@@ -296,15 +356,34 @@ async def _gather_rag_for_text(
     return format_rag_results(raw_results, report_text=text)
 
 
+def _collect_safety_alerts(meds: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    alerts: list[dict[str, Any]] = []
+    for med in meds:
+        alerts.extend((med.get("safety") or {}).get("alerts", []))
+    return alerts
+
+
 def _parse_user_profile(
     profile_raw: str | None,
     saved_profile: dict[str, Any] | None = None,
 ) -> Any:
-    from .safety.classifier import UserProfile
+    from .safety.classifier import UserProfile, derive_age_band
 
     if profile_raw:
         try:
-            return UserProfile(**json.loads(profile_raw))
+            raw_dict = json.loads(profile_raw)
+            if isinstance(raw_dict, dict):
+                age_band = raw_dict.get("age_band") or derive_age_band(
+                    raw_dict.get("age")
+                )
+                return UserProfile(
+                    allergies=list(raw_dict.get("allergies") or []),
+                    chronic_conditions=list(raw_dict.get("chronic_conditions") or []),
+                    current_medications=list(raw_dict.get("current_medications") or []),
+                    age_band=age_band,
+                    pregnancy_flag=bool(raw_dict.get("pregnancy_flag", False)),
+                    lactation_flag=bool(raw_dict.get("lactation_flag", False)),
+                )
         except (json.JSONDecodeError, ValueError, TypeError) as exc:
             logger.warning("Failed to parse user profile: %s", exc)
     if saved_profile:
@@ -315,7 +394,9 @@ def _parse_user_profile(
                 current_medications=list(
                     saved_profile.get("current_medications") or []
                 ),
+                age_band=derive_age_band(saved_profile.get("age")),
                 pregnancy_flag=bool(saved_profile.get("pregnancy_flag", False)),
+                lactation_flag=bool(saved_profile.get("lactation_flag", False)),
             )
         except (ValueError, TypeError):
             pass
@@ -457,6 +538,7 @@ def _register_routes(application: FastAPI) -> None:
                 "chronic_conditions": [],
                 "current_medications": [],
                 "pregnancy_flag": False,
+                "lactation_flag": False,
             },
         )
         issue_session_cookies(response, db, user, request=request)
@@ -776,6 +858,38 @@ def _register_routes(application: FastAPI) -> None:
             "is_exhaustive": False,
         }
 
+    async def _recheck_document_medications(
+        doc_id: str,
+        user_id: str,
+        meds: list[dict[str, Any]],
+        db: Database,
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        from .safety.classifier import process_safety, resolve_brand_to_generic
+
+        normalized_meds: list[dict[str, Any]] = []
+        for med in meds:
+            item = dict(med)
+            raw_name = str(item.get("medicine_name") or item.get("generic_name") or "")
+            if raw_name:
+                resolved = resolve_brand_to_generic(raw_name)
+                if resolved and (
+                    not item.get("generic_name")
+                    or str(item.get("generic_name")).lower() == raw_name.lower()
+                ):
+                    item["generic_name"] = resolved
+            normalized_meds.append(item)
+
+        saved_profile = db.get_profile(user_id)
+        user_profile = _parse_user_profile(None, saved_profile)
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            rechecked_meds = await process_safety(client, normalized_meds, user_profile)
+
+        rechecked_alerts = _collect_safety_alerts(rechecked_meds)
+        db.update_document_medications(
+            doc_id, user_id, rechecked_meds, rechecked_alerts
+        )
+        return rechecked_meds, rechecked_alerts
+
     @application.post(
         "/api/v1/documents/{doc_id}/verify-medication",
         status_code=status.HTTP_200_OK,
@@ -786,6 +900,8 @@ def _register_routes(application: FastAPI) -> None:
         current_user: CurrentUserDep,
         db: DbDep,
     ) -> dict[str, Any]:
+        from .safety.classifier import resolve_brand_to_generic
+
         doc = db.get_document(doc_id, current_user.id)
         if not doc:
             raise HTTPException(
@@ -802,7 +918,7 @@ def _register_routes(application: FastAPI) -> None:
         if req.medicine_name is not None and req.medicine_name.strip():
             cleaned_name = req.medicine_name.strip()
             target["medicine_name"] = cleaned_name
-            target["generic_name"] = cleaned_name
+            target["generic_name"] = resolve_brand_to_generic(cleaned_name)
         if req.dosage is not None:
             target["dosage"] = req.dosage.strip()
         if req.frequency is not None:
@@ -814,22 +930,37 @@ def _register_routes(application: FastAPI) -> None:
         target["confidence"] = max(float(target.get("confidence", 0.0) or 0.0), 1.0)
         meds[req.index] = target
 
-        from .safety.classifier import process_safety
-
-        saved_profile = db.get_profile(current_user.id)
-        user_profile = _parse_user_profile(None, saved_profile)
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            rechecked_meds = await process_safety(client, meds, user_profile)
-
-        rechecked_alerts: list[dict[str, Any]] = []
-        for med in rechecked_meds:
-            rechecked_alerts.extend((med.get("safety") or {}).get("alerts", []))
-
-        db.update_document_medications(
-            doc_id, current_user.id, rechecked_meds, rechecked_alerts
+        rechecked_meds, rechecked_alerts = await _recheck_document_medications(
+            doc_id, current_user.id, meds, db
         )
         return {
             "status": "verified",
+            "document_id": doc_id,
+            "medications": rechecked_meds,
+            "safety_alerts": rechecked_alerts,
+        }
+
+    @application.post(
+        "/api/v1/documents/{doc_id}/recheck-safety",
+        status_code=status.HTTP_200_OK,
+    )
+    async def recheck_safety_endpoint(
+        doc_id: str,
+        current_user: CurrentUserDep,
+        db: DbDep,
+    ) -> dict[str, Any]:
+        doc = db.get_document(doc_id, current_user.id)
+        if not doc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Document not found.",
+            )
+        meds = list(doc.get("medications") or [])
+        rechecked_meds, rechecked_alerts = await _recheck_document_medications(
+            doc_id, current_user.id, meds, db
+        )
+        return {
+            "status": "rechecked",
             "document_id": doc_id,
             "medications": rechecked_meds,
             "safety_alerts": rechecked_alerts,
@@ -922,14 +1053,20 @@ def _register_routes(application: FastAPI) -> None:
                     raw_meds = structured.get("medications") or []
                     diagnoses = [str(d) for d in (structured.get("diagnoses") or [])]
 
-                    from .safety.classifier import process_safety
+                    from .safety.classifier import (
+                        process_safety,
+                        resolve_brand_to_generic,
+                    )
 
                     saved_profile = db.get_profile(current_user.id)
                     user_profile = _parse_user_profile(profile, saved_profile)
                     formatted_meds = [
                         {
                             "medicine_name": m.get("medicine_name", "Unknown"),
-                            "generic_name": m.get("medicine_name"),
+                            "generic_name": resolve_brand_to_generic(
+                                str(m.get("medicine_name") or "")
+                            )
+                            or m.get("medicine_name"),
                             "dosage": m.get("dosage", ""),
                             "frequency": m.get("frequency", ""),
                             "duration": m.get("duration", ""),
@@ -1443,7 +1580,7 @@ def _register_routes(application: FastAPI) -> None:
                         detail=f"Local Gemma extraction failed: {exc!s}",
                     ) from exc
 
-                from .safety.classifier import process_safety
+                from .safety.classifier import process_safety, resolve_brand_to_generic
 
                 saved_profile = db.get_profile(current_user.id)
                 user_profile = _parse_user_profile(profile, saved_profile)
@@ -1456,7 +1593,8 @@ def _register_routes(application: FastAPI) -> None:
                     formatted_meds.append(
                         {
                             "medicine_name": med_name,
-                            "generic_name": med_name,
+                            "generic_name": resolve_brand_to_generic(med_name)
+                            or med_name,
                             "dosage": str(m.get("dosage") or ""),
                             "frequency": str(m.get("frequency") or ""),
                             "duration": str(m.get("duration") or ""),
@@ -1502,6 +1640,7 @@ def _register_routes(application: FastAPI) -> None:
                         if hits:
                             med["rag_context"] = str(hits[0].get("text", ""))[:360]
 
+                safety_alerts = _collect_safety_alerts(enriched_meds)
                 diagnoses = [str(d) for d in (extracted.get("diagnoses") or [])]
                 saved_doc = db.create_document(
                     user_id=current_user.id,
@@ -1512,6 +1651,7 @@ def _register_routes(application: FastAPI) -> None:
                     explanation="",
                     medications=enriched_meds,
                     diagnoses=diagnoses,
+                    safety_alerts=safety_alerts,
                     source_label="local_ollama",
                 )
                 cache.set_doc_entry(
@@ -1525,6 +1665,7 @@ def _register_routes(application: FastAPI) -> None:
                     "document_id": saved_doc["id"],
                     "medications": enriched_meds,
                     "diagnoses": diagnoses,
+                    "safety_alerts": safety_alerts,
                     "general_notes": str(extracted.get("general_notes") or ""),
                     "extracted_text": doc_info.text,
                     "extracted_traces": [t.model_dump() for t in extracted_traces],
@@ -1646,6 +1787,7 @@ def _register_routes(application: FastAPI) -> None:
                     for ln in (vision_data.get("lines") or [])
                     if ln.get("text")
                 ).strip()
+                safety_alerts = _collect_safety_alerts(enriched_meds)
                 saved_doc = db.create_document(
                     user_id=current_user.id,
                     document_type=DocumentCategory.PRESCRIPTION.value,
@@ -1654,6 +1796,7 @@ def _register_routes(application: FastAPI) -> None:
                     extracted_text=raw_ocr_text,
                     medications=enriched_meds,
                     diagnoses=extraction_data.get("diagnoses", []),
+                    safety_alerts=safety_alerts,
                     source_label="pipeline",
                 )
                 cache.set_doc_entry(
@@ -1667,6 +1810,7 @@ def _register_routes(application: FastAPI) -> None:
                     "document_id": saved_doc["id"],
                     "medications": enriched_meds,
                     "diagnoses": extraction_data.get("diagnoses", []),
+                    "safety_alerts": safety_alerts,
                     "general_notes": extraction_data.get("general_notes", ""),
                     "pipeline_status": pipeline_status,
                     "status": "success",

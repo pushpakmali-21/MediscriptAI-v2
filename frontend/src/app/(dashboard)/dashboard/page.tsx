@@ -209,35 +209,78 @@ export default function DashboardPage() {
               </div>
 
               <div className="space-y-4 text-sm">
-                <div className="flex justify-between border-b border-white/20 pb-2">
-                  <span className="text-brand-light">Age</span>
-                  <span className="font-medium font-mono">
-                    {profile?.age || "—"}
+                <div className="flex justify-between gap-4 border-b border-white/20 pb-2">
+                  <span className="text-brand-light shrink-0">Age</span>
+                  <span className="font-medium font-mono text-right">
+                    {profile?.age
+                      ? `${profile.age}${Number(profile.age) < 18 ? " (Pediatric)" : Number(profile.age) >= 65 ? " (65+)" : ""}`
+                      : "—"}
                   </span>
                 </div>
-                <div className="flex justify-between border-b border-white/20 pb-2">
-                  <span className="text-brand-light">Weight</span>
-                  <span className="font-medium font-mono">
+                <div className="flex justify-between gap-4 border-b border-white/20 pb-2">
+                  <span className="text-brand-light shrink-0">Weight</span>
+                  <span className="font-medium font-mono text-right">
                     {profile?.weight ? `${profile.weight} kg` : "—"}
                   </span>
                 </div>
-                <div className="flex justify-between border-b border-white/20 pb-2">
-                  <span className="text-brand-light">Allergies</span>
-                  <span className="font-medium">
+                <div className="flex justify-between gap-4 border-b border-white/20 pb-2">
+                  <span className="text-brand-light shrink-0">Allergies</span>
+                  <span className="font-medium text-right">
                     {profile?.allergies?.length
                       ? profile.allergies.join(", ")
                       : "None"}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-brand-light">Conditions</span>
-                  <span className="font-medium">
+                <div className="flex justify-between gap-4 border-b border-white/20 pb-2">
+                  <span className="text-brand-light shrink-0">Conditions</span>
+                  <span className="font-medium text-right">
                     {profile?.chronicConditions?.length
                       ? profile.chronicConditions.join(", ")
                       : "None"}
                   </span>
                 </div>
+                <div className="flex justify-between gap-4 border-b border-white/20 pb-2">
+                  <span className="text-brand-light shrink-0">
+                    Current Meds
+                  </span>
+                  <span className="font-medium text-right">
+                    {profile?.currentMedicines?.length
+                      ? profile.currentMedicines.join(", ")
+                      : "None"}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <span className="text-brand-light shrink-0">
+                    Safety Flags
+                  </span>
+                  <span className="font-medium text-right">
+                    {[
+                      profile?.pregnancyFlag ? "Pregnancy" : null,
+                      profile?.lactationFlag ? "Lactation" : null,
+                    ]
+                      .filter(Boolean)
+                      .join(", ") || "None"}
+                  </span>
+                </div>
               </div>
+
+              {!profile?.allergies?.length &&
+                !profile?.chronicConditions?.length &&
+                !profile?.currentMedicines?.length &&
+                !profile?.pregnancyFlag &&
+                !profile?.lactationFlag && (
+                  <p className="mt-5 pt-4 border-t border-white/20 text-xs text-brand-light leading-relaxed">
+                    Add your allergies, chronic conditions, or current medicines
+                    in{" "}
+                    <Link
+                      href="/profile"
+                      className="underline font-semibold text-white"
+                    >
+                      Medical Profile
+                    </Link>{" "}
+                    to enable personalized prescription safety checks.
+                  </p>
+                )}
             </section>
           </div>
         </div>

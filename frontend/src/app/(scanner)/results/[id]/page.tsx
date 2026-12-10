@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { verifyExtractedMedication } from "@/lib/api";
+import {
+  recheckDocumentSafety,
+  updateMedicalProfile,
+  verifyExtractedMedication,
+} from "@/lib/api";
 import { CapabilitiesPanel } from "@/components/scanner/CapabilitiesPanel";
 import { ExtractedRow } from "@/components/ui/ExtractedRow";
 import { ButtonLink } from "@/components/ui/Button";
@@ -11,6 +15,7 @@ import { GlossaryCardList } from "@/components/scanner/GlossaryCardList";
 import { ReportChatPanel } from "@/components/scanner/ReportChatPanel";
 import { SourceChip } from "@/components/scanner/SourceChip";
 import { usePrescriptionStore } from "@/store/usePrescriptionStore";
+import { useUserStore } from "@/store/useUserStore";
 
 type ResultTab = "explanation" | "glossary" | "medications" | "chat";
 
@@ -33,10 +38,14 @@ export default function ResultsPage() {
   const setExtraction = usePrescriptionStore((state) => state.setExtraction);
   const uploadedFile = usePrescriptionStore((state) => state.uploadedFile);
   const previewUrl = usePrescriptionStore((state) => state.previewUrl);
+  const { profile, setProfile, isAuthenticated } = useUserStore();
 
   const [activeTab, setActiveTab] = useState<ResultTab>("explanation");
   const [showExtractedText, setShowExtractedText] = useState(false);
   const [verifyingIdx, setVerifyingIdx] = useState<number | null>(null);
+  const [isRecheckingSafety, setIsRecheckingSafety] = useState(false);
+  const [addingMedIdx, setAddingMedIdx] = useState<number | null>(null);
+  const [profileNotice, setProfileNotice] = useState<string | null>(null);
 
   useEffect(() => {
     return () => {
@@ -83,6 +92,80 @@ export default function ResultsPage() {
   );
 
   const activeDocId = reportResult?.document_id ?? extraction?.document_id ?? null;
+
+  const hasAnyProfileSafetyContext = Boolean(
+    profile?.allergies?.length ||
+      profile?.chronicConditions?.length ||
+      profile?.currentMedicines?.length ||
+      profile?.pregnancyFlag ||
+      profile?.lactationFlag ||
+      (profile?.age &&
+        (Number(profile.age) < 18 || Number(profile.age) >= 65)),
+  );
+  const currentMedSet = new Set(
+    (profile?.currentMedicines ?? []).map((m) => m.trim().toLowerCase()),
+  );
+
+  const handleRecheckSafety = async () => {
+    if (!activeDocId) return;
+    setIsRecheckingSafety(true);
+    setProfileNotice(null);
+    try {
+      const updated = await recheckDocumentSafety(activeDocId);
+      if (reportResult) {
+        setReportResult(
+          {
+            ...reportResult,
+            medications: updated.medications,
+            safety_alerts: updated.safety_alerts,
+          },
+          uploadedFile,
+          previewUrl,
+        );
+      } else if (extraction) {
+        setExtraction(
+          {
+            ...extraction,
+            medications: updated.medications,
+          },
+          uploadedFile,
+          previewUrl,
+        );
+      }
+      setProfileNotice("Safety alerts refreshed against your current Medical Profile.");
+    } catch (err) {
+      setProfileNotice(
+        err instanceof Error ? err.message : "Could not refresh safety alerts.",
+      );
+    } finally {
+      setIsRecheckingSafety(false);
+    }
+  };
+
+  const handleAddMedicationToProfile = async (idx: number, medName: string) => {
+    if (!profile || !medName.trim()) return;
+    setAddingMedIdx(idx);
+    setProfileNotice(null);
+    try {
+      const cleaned = medName.trim();
+      const existing = profile.currentMedicines ?? [];
+      if (existing.some((m) => m.trim().toLowerCase() === cleaned.toLowerCase())) {
+        return;
+      }
+      const updatedProfile = await updateMedicalProfile({
+        ...profile,
+        currentMedicines: [...existing, cleaned],
+      });
+      setProfile(updatedProfile);
+      setProfileNotice(`Added ${cleaned} to your Medical Profile.`);
+    } catch (err) {
+      setProfileNotice(
+        err instanceof Error ? err.message : "Could not update Medical Profile.",
+      );
+    } finally {
+      setAddingMedIdx(null);
+    }
+  };
 
   const handleConfirmMedication = async (idx: number) => {
     if (!activeDocId) return;
@@ -292,12 +375,55 @@ export default function ResultsPage() {
               className="rounded-xl border border-signal bg-signal-light p-4 text-sm text-signal-dark space-y-1.5"
               role="alert"
             >
-              <p className="font-semibold">Safety Alerts Detected</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold">Safety Alerts Detected</p>
+                {activeDocId && medications.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={isRecheckingSafety}
+                    onClick={handleRecheckSafety}
+                    className="rounded border border-signal/40 bg-white px-2.5 py-1 text-[11px] font-semibold text-signal-dark hover:bg-paper-warm disabled:opacity-50"
+                  >
+                    {isRecheckingSafety
+                      ? "Re-checking..."
+                      : "Re-check with Profile"}
+                  </button>
+                )}
+              </div>
               <ul className="list-disc pl-5 space-y-1">
                 {safetyAlerts.map((alert, idx) => (
                   <li key={idx}>{alert.message}</li>
                 ))}
               </ul>
+            </div>
+          )}
+
+          {medications.length > 0 && isAuthenticated && !hasAnyProfileSafetyContext && (
+            <div
+              role="status"
+              className="rounded-xl border border-border bg-paper-warm px-4 py-3 text-xs text-ink-light flex flex-wrap items-center justify-between gap-2"
+            >
+              <span>
+                Only interactions between medicines on this prescription were
+                checked. Add allergies, current medications, or
+                pregnancy/lactation flags in your Medical Profile for
+                personalized checks.
+              </span>
+              <Link
+                href="/profile"
+                className="font-semibold text-brand hover:underline shrink-0"
+              >
+                Update Medical Profile
+              </Link>
+            </div>
+          )}
+
+          {profileNotice && (
+            <div
+              role="status"
+              className="rounded-lg border border-brand/25 bg-brand-light px-3.5 py-2 text-xs text-brand-dark"
+            >
+              {profileNotice}
             </div>
           )}
 
@@ -463,6 +589,36 @@ export default function ResultsPage() {
           {/* Tab 3: Medications */}
           {activeTab === "medications" && (
             <div className="space-y-4">
+              {activeDocId && medications.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-light bg-white px-4 py-2.5 text-xs text-ink-light">
+                  <span>
+                    Profile checks:{" "}
+                    <strong className="text-ink">
+                      {hasAnyProfileSafetyContext
+                        ? "Active"
+                        : "Not configured"}
+                    </strong>
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <Link
+                      href="/profile"
+                      className="font-semibold text-brand hover:underline"
+                    >
+                      Edit Profile
+                    </Link>
+                    <button
+                      type="button"
+                      disabled={isRecheckingSafety}
+                      onClick={handleRecheckSafety}
+                      className="rounded border border-border bg-paper-warm px-2.5 py-1 text-[11px] font-semibold text-ink hover:border-brand hover:text-brand disabled:opacity-50"
+                    >
+                      {isRecheckingSafety
+                        ? "Re-checking..."
+                        : "Re-check with Profile"}
+                    </button>
+                  </div>
+                </div>
+              )}
               {hasLowConfidence && (
                 <div
                   className="rounded-lg border p-4 bg-signal-light border-signal text-signal-dark text-sm"
@@ -498,6 +654,25 @@ export default function ResultsPage() {
                   onConfirmVerify={
                     activeDocId
                       ? () => handleConfirmMedication(index)
+                      : undefined
+                  }
+                  isInProfile={Boolean(
+                    medication.medicine_name &&
+                      currentMedSet.has(
+                        medication.medicine_name.trim().toLowerCase(),
+                      ),
+                  )}
+                  isAddingToProfile={addingMedIdx === index}
+                  onAddToProfile={
+                    isAuthenticated &&
+                    profile &&
+                    medication.medicine_name &&
+                    medication.medicine_name !== "Unknown"
+                      ? () =>
+                          handleAddMedicationToProfile(
+                            index,
+                            medication.medicine_name!,
+                          )
                       : undefined
                   }
                 />

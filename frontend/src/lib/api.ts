@@ -329,6 +329,8 @@ function mapApiProfileToStore(raw: unknown): UserProfile {
       ? obj.current_medications.map(String)
       : [],
     pregnancyFlag: Boolean(obj.pregnancy_flag),
+    lactationFlag: Boolean(obj.lactation_flag),
+    updatedAt: typeof obj.updated_at === "string" ? obj.updated_at : null,
   };
 }
 
@@ -504,6 +506,7 @@ export async function updateMedicalProfile(
         chronic_conditions: profile.chronicConditions,
         current_medications: profile.currentMedicines,
         pregnancy_flag: Boolean(profile.pregnancyFlag),
+        lactation_flag: Boolean(profile.lactationFlag),
       }),
     },
     15000,
@@ -738,6 +741,28 @@ export async function verifyExtractedMedication(params: {
   if (!response.ok) {
     throw new Error(
       await extractErrorDetail(response, "Failed to verify medication"),
+    );
+  }
+  return (await response.json()) as {
+    medications: ExtractedMedication[];
+    safety_alerts: SafetyAlertItem[];
+  };
+}
+
+export async function recheckDocumentSafety(docId: string): Promise<{
+  medications: ExtractedMedication[];
+  safety_alerts: SafetyAlertItem[];
+}> {
+  const response = await fetchWithAuthRetry(
+    `${getApiBaseUrl()}/v1/documents/${encodeURIComponent(docId)}/recheck-safety`,
+    {
+      method: "POST",
+    },
+    15000,
+  );
+  if (!response.ok) {
+    throw new Error(
+      await extractErrorDetail(response, "Failed to re-check safety alerts"),
     );
   }
   return (await response.json()) as {

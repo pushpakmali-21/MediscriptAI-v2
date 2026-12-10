@@ -422,13 +422,32 @@ class Database:
                 "chronic_conditions": [],
                 "current_medications": [],
                 "pregnancy_flag": False,
+                "lactation_flag": False,
+                "updated_at": None,
             }
-        return decrypt_json(row["encrypted_payload"], default={}) or {}
+        payload = decrypt_json(row["encrypted_payload"], default={})
+        if not isinstance(payload, dict):
+            payload = {}
+        payload.setdefault("name", "")
+        payload.setdefault("age", "")
+        payload.setdefault("weight", "")
+        payload.setdefault("allergies", [])
+        payload.setdefault("chronic_conditions", [])
+        payload.setdefault("current_medications", [])
+        payload.setdefault("pregnancy_flag", False)
+        payload.setdefault("lactation_flag", False)
+        payload["updated_at"] = (
+            _to_iso(_parse_dt(row["updated_at"]))
+            if row.get("updated_at") is not None
+            else None
+        )
+        return payload
 
     def upsert_profile(
         self, user_id: str, profile_data: dict[str, Any]
     ) -> dict[str, Any]:
-        encrypted = encrypt_json(profile_data)
+        stored_payload = {k: v for k, v in profile_data.items() if k != "updated_at"}
+        encrypted = encrypt_json(stored_payload)
         now_dt = _utc_now()
         now_val = now_dt if self.is_postgres else _to_iso(now_dt)
         with self._cursor() as cur:
@@ -451,7 +470,7 @@ class Database:
                     ),
                     (user_id, encrypted, now_val),
                 )
-        return profile_data
+        return {**stored_payload, "updated_at": _to_iso(now_dt)}
 
     # ── Documents (D2: extracted artifacts only, never raw files) ──
     def create_document(
